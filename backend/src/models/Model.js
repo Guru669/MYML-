@@ -1,0 +1,14 @@
+const mongoose = require('mongoose');
+
+const modelSchema = new mongoose.Schema({
+  projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true },
+  ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  name: { type: String, required: true },
+  type: { type: String },
+  filePath: { type: String, required: true },
+  metrics: { type: Object },
+  trainingRunId: { type: mongoose.Schema.Types.ObjectId, ref: 'TrainingRun' },
+  version: { type: Number, default: 1 },
+}, { timestamps: true });
+
+module.exports = mongoose.model('Model', modelSchema);

@@ -1,0 +1,40 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const { errorHandler } = require('./middleware/errorHandler');
+const { requireAuth } = require('./middleware/auth');
+
+const { FRONTEND_URL } = require('./config/env');
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: FRONTEND_URL, credentials: true }));
+app.use(express.json());
+
+// Public — no auth
+app.use('/api/public', require('./routes/public/landingRoutes'));
+app.use('/api/auth', require('./routes/authRoutes'));
+
+// Internal — called by Python service
+app.use('/internal', require('./routes/internalRoutes'));
+
+// Authenticated — everything below requires a valid JWT
+app.use('/api/dashboard', requireAuth, require('./routes/dashboardRoutes'));
+app.use('/api/projects', requireAuth, require('./routes/projectRoutes'));
+app.use('/api/datasets', requireAuth, require('./routes/datasetRoutes'));
+app.use('/api/preprocessing', requireAuth, require('./routes/preprocessingRoutes'));
+app.use('/api/training', requireAuth, require('./routes/trainingRoutes'));
+app.use('/api/evaluation', requireAuth, require('./routes/evaluationRoutes'));
+app.use('/api/prediction', requireAuth, require('./routes/predictionRoutes'));
+app.use('/api/visualization', requireAuth, require('./routes/visualizationRoutes'));
+app.use('/api/automl', requireAuth, require('./routes/autoMLRoutes'));
+app.use('/api/models', requireAuth, require('./routes/modelRegistryRoutes'));
+app.use('/api/workflows', requireAuth, require('./routes/workflowRoutes'));
+app.use('/api/python-lab', requireAuth, require('./routes/pythonLabRoutes'));
+app.use('/api/assistant', requireAuth, require('./routes/assistantRoutes'));
+app.use('/api/reports', requireAuth, require('./routes/reportRoutes'));
+
+app.use(errorHandler); // must be last
+
+module.exports = app;

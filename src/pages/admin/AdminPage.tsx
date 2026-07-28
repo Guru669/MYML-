@@ -1,0 +1,208 @@
+import { useState } from 'react';
+import { type ColumnDef } from '@tanstack/react-table';
+import toast from 'react-hot-toast';
+import { ShieldCheck, Users, Database, Boxes, FileText, ScrollText, BarChart3, UserPlus, Ban, Check } from 'lucide-react';
+import { PageHeader, Card, Button, Badge, DataTable, ChartCard, BarChartCard, PieChartCard } from '../../components/ui';
+import { users as seed, adminLogs, reports } from '../../data/analytics';
+import { datasets } from '../../data/datasets';
+import { models } from '../../data/models';
+import { predictionsByModel } from '../../data/dashboard';
+import { formatRelative, cn } from '../../utils';
+
+type User = typeof seed[number];
+
+const tabs = [
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'datasets', label: 'Datasets', icon: Database },
+  { id: 'models', label: 'Models', icon: Boxes },
+  { id: 'reports', label: 'Reports', icon: FileText },
+  { id: 'logs', label: 'Logs', icon: ScrollText },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+];
+
+const roleVariant: Record<string, any> = { Admin: 'primary', Engineer: 'secondary', Viewer: 'neutral' };
+const statusVariant: Record<string, any> = { active: 'success', invited: 'warning', suspended: 'danger' };
+const logVariant: Record<string, any> = { INFO: 'primary', WARN: 'warning', ERROR: 'danger' };
+
+export default function AdminPage() {
+  const [tab, setTab] = useState('users');
+  const [users, setUsers] = useState<User[]>(seed);
+
+  const toggleStatus = (u: User) => {
+    const next = u.status === 'active' ? 'suspended' : 'active';
+    setUsers((p) => p.map((x) => (x.id === u.id ? { ...x, status: next } : x)));
+    toast.success(`${u.name} ${next === 'active' ? 'activated' : 'suspended'}`);
+  };
+
+  const userColumns: ColumnDef<User>[] = [
+    {
+      header: 'User', accessorKey: 'name',
+      cell: ({ row }) => (
+        <div className="flex items-center gap-3">
+          {row.original.avatar ? (
+            <img src={row.original.avatar} alt={row.original.name} className="h-9 w-9 rounded-lg object-cover" />
+          ) : (
+            <div className="h-9 w-9 rounded-lg gradient-bg" />
+          )}
+          <div>
+            <p className="font-semibold text-ink-900 dark:text-ink-50">{row.original.name}</p>
+            <p className="text-xs text-ink-400">{row.original.email}</p>
+          </div>
+        </div>
+      ),
+    },
+    { header: 'Role', accessorKey: 'role', cell: (i) => <Badge variant={roleVariant[i.getValue()]}>{i.getValue()}</Badge> },
+    { header: 'Status', accessorKey: 'status', cell: (i) => <Badge variant={statusVariant[i.getValue()]} dot>{i.getValue()}</Badge> },
+    { header: 'Last active', accessorKey: 'lastActive', cell: (i) => i.getValue() ? formatRelative(i.getValue()) : '—' },
+    {
+      header: 'Actions', id: 'actions',
+      cell: ({ row }) => (
+        <div className="flex items-center gap-1">
+          <button onClick={() => toggleStatus(row.original)} className={cn('rounded-lg p-1.5 transition', row.original.status === 'active' ? 'text-ink-400 hover:text-danger-600 hover:bg-ink-100 dark:hover:bg-ink-800' : 'text-ink-400 hover:text-success-600 hover:bg-ink-100 dark:hover:bg-ink-800')} aria-label="Toggle status">
+            {row.original.status === 'active' ? <Ban className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div>
+      <PageHeader
+        title="Admin Panel"
+        description="Manage users, resources, and monitor system activity."
+        breadcrumbs={[{ label: 'Dashboard', path: '/app/dashboard' }, { label: 'Admin' }]}
+        actions={tab === 'users' && <Button leftIcon={<UserPlus className="h-4 w-4" />} onClick={() => toast.success('Invite sent')}>Invite user</Button>}
+      />
+
+      {/* Overview cards */}
+      <div className="grid gap-4 sm:grid-cols-4 mb-6">
+        {[
+          { label: 'Users', value: users.length, icon: Users, color: 'primary' },
+          { label: 'Datasets', value: datasets.length, icon: Database, color: 'secondary' },
+          { label: 'Models', value: models.length, icon: Boxes, color: 'accent' },
+          { label: 'Reports', value: reports.length, icon: FileText, color: 'success' },
+        ].map((s) => (
+          <Card key={s.label} className="flex items-center gap-3">
+            <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center',
+              s.color === 'primary' && 'bg-primary-100 text-primary-600 dark:bg-primary-500/20',
+              s.color === 'secondary' && 'bg-secondary-100 text-secondary-600 dark:bg-secondary-500/20',
+              s.color === 'accent' && 'bg-accent-100 text-accent-600 dark:bg-accent-500/20',
+              s.color === 'success' && 'bg-success-100 text-success-600 dark:bg-success-500/20',
+            )}>
+              <s.icon className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-ink-400">{s.label}</p>
+              <p className="text-lg font-bold text-ink-900 dark:text-ink-50">{s.value}</p>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 mb-6 glass rounded-2xl p-1.5 overflow-x-auto w-fit max-w-full">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap transition',
+              tab === t.id ? 'bg-primary-600 text-white' : 'text-ink-500 hover:text-ink-900 dark:hover:text-ink-100',
+            )}
+          >
+            <t.icon className="h-4 w-4" /> {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'users' && (
+        <Card>
+          <DataTable data={users} columns={userColumns} />
+        </Card>
+      )}
+
+      {tab === 'datasets' && (
+        <Card>
+          <DataTable
+            data={datasets}
+            columns={[
+              { header: 'Name', accessorKey: 'name' },
+              { header: 'Rows', accessorKey: 'rows', cell: (i) => i.getValue().toLocaleString() },
+              { header: 'Owner', accessorKey: 'owner' },
+              { header: 'Quality', accessorKey: 'quality', cell: (i) => `${i.getValue()}%` },
+              { header: 'Status', accessorKey: 'status', cell: (i) => <Badge variant="neutral">{i.getValue()}</Badge> },
+            ]}
+          />
+        </Card>
+      )}
+
+      {tab === 'models' && (
+        <Card>
+          <DataTable
+            data={models}
+            columns={[
+              { header: 'Name', accessorKey: 'name' },
+              { header: 'Algorithm', accessorKey: 'algorithm' },
+              { header: 'Version', accessorKey: 'version' },
+              { header: 'Accuracy', accessorKey: 'accuracy', cell: (i) => `${(i.getValue() * 100).toFixed(1)}%` },
+              { header: 'Status', accessorKey: 'status', cell: (i) => <Badge variant={i.getValue() === 'deployed' ? 'success' : 'neutral'} dot>{i.getValue()}</Badge> },
+            ]}
+          />
+        </Card>
+      )}
+
+      {tab === 'reports' && (
+        <Card>
+          <DataTable
+            data={reports}
+            columns={[
+              { header: 'Name', accessorKey: 'name' },
+              { header: 'Type', accessorKey: 'type' },
+              { header: 'Author', accessorKey: 'author' },
+              { header: 'Created', accessorKey: 'created' },
+            ]}
+          />
+        </Card>
+      )}
+
+      {tab === 'logs' && (
+        <Card>
+          <div className="flex items-center gap-2 mb-4">
+            <ScrollText className="h-5 w-5 text-primary-600" />
+            <h3 className="font-bold text-ink-900 dark:text-ink-50">System Logs</h3>
+          </div>
+          <div className="space-y-2">
+            {adminLogs.map((log) => (
+              <div key={log.id} className="flex items-start gap-3 rounded-xl border border-ink-100 dark:border-ink-800 p-3">
+                <Badge variant={logVariant[log.level]} className="font-mono text-[10px]">{log.level}</Badge>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-ink-700 dark:text-ink-200">{log.message}</p>
+                  <p className="text-xs text-ink-400 mt-0.5">{log.user} · {formatRelative(log.time)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {tab === 'analytics' && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ChartCard title="Predictions by Model" description="Distribution">
+            <PieChartCard data={predictionsByModel} />
+          </ChartCard>
+          <ChartCard title="User Activity" description="Daily active users">
+            <BarChartCard
+              data={[
+                { day: 'Mon', users: 12 }, { day: 'Tue', users: 18 }, { day: 'Wed', users: 22 },
+                { day: 'Thu', users: 16 }, { day: 'Fri', users: 24 }, { day: 'Sat', users: 8 }, { day: 'Sun', users: 5 },
+              ]}
+              xKey="day"
+              bars={[{ key: 'users', name: 'Active users', color: '#7c3aed' }]}
+            />
+          </ChartCard>
+        </div>
+      )}
+    </div>
+  );
+}

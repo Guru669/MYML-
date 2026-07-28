@@ -1,0 +1,3 @@
+InvoiceID,Branch,City,CustomerType,Gender,ProductLine,UnitPrice,Quantity,Tax,Total,Date,Time,Payment,COGS,GrossMarginPercentage,GrossIncome,Rating
+INV001,A,Coimbatore,Member,Male,Electronics,2500,2,250,5250,2026-01-10,10:30,Cash,5000,4.76,250,9.2
+INV002,B,Chennai,Normal,Female,Grocery,450,5,112.5,2362.5,2026-01-11,14:20,UPI,2250,4.76,112.5,8.5

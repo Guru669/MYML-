@@ -23,6 +23,7 @@ const PredictionPage = lazy(() => import('../pages/prediction/PredictionPage'));
 const VisualizationPage = lazy(() => import('../pages/visualization/VisualizationPage'));
 const ReportsPage = lazy(() => import('../pages/reports/ReportsPage'));
 const ModelsPage = lazy(() => import('../pages/models/ModelsPage'));
+const MonitoringPage = lazy(() => import('../pages/models/MonitoringPage'));
 const RecommendationPage = lazy(() => import('../pages/models/RecommendationPage'));
 const AdminPage = lazy(() => import('../pages/admin/AdminPage'));
 const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'));
@@ -74,6 +75,7 @@ export function AppRoutes() {
         <Route path="visualization" element={<Lazy><VisualizationPage /></Lazy>} />
         <Route path="reports" element={<Lazy><ReportsPage /></Lazy>} />
         <Route path="models" element={<Lazy><ModelsPage /></Lazy>} />
+        <Route path="monitoring/:modelId" element={<Lazy><MonitoringPage /></Lazy>} />
         <Route path="recommendations" element={<Lazy><RecommendationPage /></Lazy>} />
         <Route path="admin" element={<Lazy><AdminPage /></Lazy>} />
         <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />

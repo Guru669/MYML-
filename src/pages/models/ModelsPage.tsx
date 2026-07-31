@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { type ColumnDef } from '@tanstack/react-table';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
   Boxes, Download, Trash2, Rocket, Archive, GitBranch, Eye, Star, Grid3x3, List,
-  X, GitCompare, BrainCircuit, Loader2, Search, Filter
+  X, GitCompare, BrainCircuit, Loader2, Search, Filter, Activity
 } from 'lucide-react';
 import { PageHeader, Card, Button, Badge, DataTable, Modal, Input } from '../../components/ui';
 import api from '../../services/api';
@@ -30,6 +31,7 @@ interface Model {
 const statusVariant: Record<string, any> = { deployed: 'success', trained: 'primary', archived: 'neutral' };
 
 export default function ModelsPage() {
+  const navigate = useNavigate();
   const [models, setModels] = useState<Model[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<Model | null>(null);
@@ -127,21 +129,24 @@ export default function ModelsPage() {
         </div>
       ),
     },
-    { header: 'Algorithm', accessorKey: 'algorithm', cell: (i) => <Badge variant="neutral">{i.getValue() || 'N/A'}</Badge> },
-    { header: 'Version', accessorKey: 'version', cell: (i) => <span className="inline-flex items-center gap-1 text-ink-600 dark:text-ink-300"><GitBranch className="h-3 w-3" />{i.getValue() || 1}</span> },
+    { header: 'Algorithm', accessorKey: 'algorithm', cell: (i: any) => <Badge variant="neutral">{i.getValue() || 'N/A'}</Badge> },
+    { header: 'Version', accessorKey: 'version', cell: (i: any) => <span className="inline-flex items-center gap-1 text-ink-600 dark:text-ink-300"><GitBranch className="h-3 w-3" />{i.getValue() || 1}</span> },
     {
       header: 'Accuracy',
       id: 'accuracy',
-      accessorFn: (row) => row.metrics?.accuracy,
-      cell: (i) => <span className="font-semibold">{i.getValue() !== undefined ? `${(i.getValue() * 100).toFixed(1)}%` : '—'}</span>
+      accessorFn: (row: Model) => row.metrics?.accuracy,
+      cell: (i: any) => <span className="font-semibold">{i.getValue() !== undefined ? `${((i.getValue() as number) * 100).toFixed(1)}%` : '—'}</span>
     },
-    { header: 'Created', accessorKey: 'createdAt', cell: (i) => formatDate(i.getValue()) },
-    { header: 'Status', accessorKey: 'status', cell: (i) => <Badge variant={statusVariant[i.getValue()] || 'primary'} dot>{i.getValue() || 'trained'}</Badge> },
+    { header: 'Created', accessorKey: 'createdAt', cell: (i: any) => formatDate(i.getValue() as string) },
+    { header: 'Status', accessorKey: 'status', cell: (i: any) => <Badge variant={statusVariant[i.getValue() as string] || 'primary'} dot>{i.getValue() as string || 'trained'}</Badge> },
     {
       header: 'Actions', id: 'actions',
       cell: ({ row }) => (
         <div className="flex items-center gap-1">
           <button onClick={() => setDrawer(row.original)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-primary-600 transition" aria-label="Metadata"><Eye className="h-4 w-4" /></button>
+          {row.original.status === 'deployed' && (
+            <button onClick={() => navigate(`/app/monitoring/${row.original._id}`)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-accent-600 transition" aria-label="Monitor"><Activity className="h-4 w-4" /></button>
+          )}
           {row.original.status !== 'deployed' ? (
             <button onClick={() => deploy(row.original)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-success-600 transition" aria-label="Deploy"><Rocket className="h-4 w-4" /></button>
           ) : (
@@ -281,10 +286,10 @@ export default function ModelsPage() {
 
                 <div className="mt-5 flex gap-2">
                   <Button size="sm" variant="outline" className="flex-1" leftIcon={<Eye className="h-3.5 w-3.5" />} onClick={() => setDrawer(m)}>Details</Button>
-                  {m.status !== 'deployed' ? (
-                    <Button size="sm" className="flex-1" leftIcon={<Rocket className="h-3.5 w-3.5" />} onClick={() => deploy(m)}>Deploy</Button>
+                  {m.status === 'deployed' ? (
+                    <Button size="sm" variant="outline" className="flex-1 border-accent-200 text-accent-600 hover:bg-accent-50" leftIcon={<Activity className="h-3.5 w-3.5" />} onClick={() => navigate(`/app/monitoring/${m._id}`)}>Monitor</Button>
                   ) : (
-                    <Button size="sm" variant="ghost" className="flex-1" leftIcon={<Download className="h-3.5 w-3.5" />} onClick={() => toast.success(`Downloading ${m.name}`)}>Export</Button>
+                    <Button size="sm" className="flex-1" leftIcon={<Rocket className="h-3.5 w-3.5" />} onClick={() => deploy(m)}>Deploy</Button>
                   )}
                 </div>
               </Card>

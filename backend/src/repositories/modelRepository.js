@@ -32,3 +32,8 @@ exports.delete = (id) => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   return Model.findByIdAndDelete(id);
 };
+
+exports.update = (id, data) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  return Model.findByIdAndUpdate(id, data, { new: true });
+};

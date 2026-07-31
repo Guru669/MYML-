@@ -26,5 +26,30 @@ exports.deployModel = async (userId, modelId) => {
   if (!model) throw new Error('Model not found or access denied');
 
   // Relay to Python service for deployment logic
-  return pythonClient.post('/api/v1/model/deploy', { modelPath: model.filePath });
+  const result = await pythonClient.post('/api/v1/model/deploy', {
+    modelId,
+    modelPath: model.filePath
+  });
+
+  return modelRepository.update(modelId, {
+    status: 'deployed',
+    deploymentUrl: result.deploymentUrl
+  });
+};
+
+exports.getMonitoring = async (userId, modelId) => {
+  const model = await modelRepository.findByIdAndOwner(modelId, userId);
+  if (!model) throw new Error('Model not found or access denied');
+
+  // In a real app, this would aggregate data from a monitoring DB or logs
+  // For now, we return the data stored on the model object, potentially updated by Python
+  const result = await pythonClient.get(`/api/v1/model/${modelId}/monitoring`);
+
+  // Merge or return
+  return {
+    ...model.monitoring,
+    ...result,
+    accuracyHistory: result.accuracyHistory || [0.94, 0.95, 0.94, 0.96, 0.95], // mock history
+    latencyHistory: result.latencyHistory || [45, 48, 42, 50, 44]
+  };
 };

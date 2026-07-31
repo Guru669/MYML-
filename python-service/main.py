@@ -5,6 +5,7 @@ from api.routes import (
     dataset_routes, preprocessing_routes, training_routes,
     evaluation_routes, prediction_routes, automl_routes,
     visualization_routes, report_routes, assistant_routes,
+    deployment_routes
 )
 
 app = FastAPI(title="MyML Studio ML Service")
@@ -39,6 +40,7 @@ app.include_router(automl_routes.router, prefix="/api/v1/automl", tags=["automl"
 app.include_router(visualization_routes.router, prefix="/api/v1/visualization", tags=["visualization"])
 app.include_router(report_routes.router, prefix="/api/v1/report", tags=["report"])
 app.include_router(assistant_routes.router, prefix="/api/v1/assistant", tags=["assistant"])
+app.include_router(deployment_routes.router, prefix="/api/v1/model", tags=["deployment"])
 
 @app.get("/health")
 def health():

@@ -1,12 +1,13 @@
 # api/routes/training_routes.py
 from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from api.schemas.training_schemas import TrainRequest, TrainResponse
 from core.dataset.loader import load
 from core.training.pipeline import run_training
+from core.training.task_router import build_and_fit, evaluate
 from core.training.algorithm_metadata import ALGORITHM_METADATA
-from core.analysis.dataset_analyzer import analyze_dataset
+from core.analysis.dataset_analyzer import analyze_dataset, run_sanity_checks
 from core.analysis.algorithm_recommender import recommend_algorithm
 from services import model_storage
 
@@ -15,6 +16,12 @@ router = APIRouter()
 class AnalyzeRequest(BaseModel):
     file_path: str
     target_column: Optional[str] = None
+
+class CompareRequest(BaseModel):
+    file_path: str
+    algorithms: List[str]
+    target_column: str
+    test_size: float = 0.2
 
 @router.get("/algorithms")
 async def get_algorithms():
@@ -25,7 +32,58 @@ async def analyze(request: AnalyzeRequest):
     df = load(request.file_path)
     analysis = analyze_dataset(df, request.target_column)
     recommendation = recommend_algorithm(analysis)
-    return {"analysis": analysis, **recommendation}
+    sanity_checks = run_sanity_checks(df, request.target_column)
+    return {"analysis": analysis, **recommendation, "sanity_checks": sanity_checks}
+
+@router.post("/compare")
+async def compare(request: CompareRequest):
+    df = load(request.file_path)
+    from sklearn.model_selection import train_test_split
+    from sklearn.preprocessing import LabelEncoder
+
+    # Prepare data
+    X = df.drop(columns=[request.target_column])
+    y = df[request.target_column]
+
+    # Handle categorical encoding
+    from core.preprocessing.encoders import encode_categorical_features
+    X_encoded, encoders = encode_categorical_features(X, strategy="onehot")
+
+    # Encode target if categorical
+    if y.dtype == "object" or str(y.dtype) == "category":
+        le = LabelEncoder()
+        y_encoded = le.fit_transform(y.astype(str))
+    else:
+        y_encoded = y
+        le = None
+
+    # Split data
+    X_train, X_test, y_train, y_test = train_test_split(
+        X_encoded, y_encoded, test_size=request.test_size, random_state=42
+    )
+
+    results = []
+    for algo in request.algorithms:
+        try:
+            from core.training.task_router import get_task_type
+            task_type = get_task_type(algo)
+
+            model, label_encoder = build_and_fit(algo, task_type, X_train, y_train)
+            metrics = evaluate(model, task_type, X_test, y_test, label_encoder, X_encoded.columns.tolist())
+
+            results.append({
+                "algorithm": algo,
+                "metrics": metrics,
+                "status": "success"
+            })
+        except Exception as e:
+            results.append({
+                "algorithm": algo,
+                "error": str(e),
+                "status": "failed"
+            })
+
+    return {"results": results}
 
 @router.post("/train", response_model=TrainResponse)
 async def train(request: TrainRequest):

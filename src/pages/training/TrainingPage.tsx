@@ -36,6 +36,12 @@ export default function TrainingPage() {
 
   const [recommendation, setRecommendation] = useState<{ recommended_algorithm?: string; reason?: string } | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const [problemType, setProblemType] = useState<'regression' | 'classification' | 'clustering' | null>(null);
+  const [sanityChecks, setSanityChecks] = useState<{ warnings: any[]; blocking: boolean } | null>(null);
+  const [comparisonMode, setComparisonMode] = useState(false);
+  const [selectedAlgorithms, setSelectedAlgorithms] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const [comparisonResults, setComparisonResults] = useState<any[] | null>(null);
 
   const [status, setStatus] = useState<'idle' | 'training' | 'completed' | 'failed'>('idle');
   const [stepStatus, setStepStatus] = useState<Record<string, string>>({});
@@ -136,6 +142,14 @@ export default function TrainingPage() {
             setAlgo(res.data.recommended_algorithm);
           }
         }
+        // Capture problem type from analysis
+        if (res.data?.analysis?.suggested_task_type) {
+          setProblemType(res.data.analysis.suggested_task_type);
+        }
+        // Capture sanity checks
+        if (res.data?.sanity_checks) {
+          setSanityChecks(res.data.sanity_checks);
+        }
       } catch (err) {
         console.warn('Dataset auto-analysis fallback:', err);
       } finally {
@@ -153,11 +167,13 @@ export default function TrainingPage() {
 
   const startTraining = async () => {
     if (!dataset) return toast.error('Select a dataset first');
-    
+    if (sanityChecks?.blocking) return toast.error('Cannot train: dataset has critical issues');
+
     setStatus('training');
     setStepStatus({});
     setCurveData([]);
     setCurveUnavailable(null);
+    setComparisonResults(null);
     setLogs(['[SYSTEM] Initializing training pipeline...']);
 
     try {
@@ -182,6 +198,43 @@ export default function TrainingPage() {
     }
   };
 
+  const startComparison = async () => {
+    if (!dataset) return toast.error('Select a dataset first');
+    if (selectedAlgorithms.length === 0) return toast.error('Select at least one algorithm to compare');
+    if (sanityChecks?.blocking) return toast.error('Cannot compare: dataset has critical issues');
+
+    setComparing(true);
+    setComparisonResults(null);
+    setLogs(['[SYSTEM] Starting algorithm comparison...']);
+
+    try {
+      const selectedDataset = datasets.find(d => d._id === dataset);
+      const res = await api.post('/training/compare', {
+        file_path: selectedDataset.filePath,
+        algorithms: selectedAlgorithms,
+        targetColumn,
+        testSize: 0.2
+      });
+      setComparisonResults(res.data.results);
+      setLogs(prev => [...prev, `[SYSTEM] Comparison completed for ${selectedAlgorithms.length} algorithms`]);
+      toast.success('Algorithm comparison completed');
+    } catch (err: any) {
+      const msg = err.response?.data?.error || 'Comparison failed';
+      setLogs(prev => [...prev, `[ERROR] ${msg}`]);
+      toast.error(msg);
+    } finally {
+      setComparing(false);
+    }
+  };
+
+  const toggleAlgorithmSelection = (algoId: string) => {
+    setSelectedAlgorithms(prev =>
+      prev.includes(algoId)
+        ? prev.filter(id => id !== algoId)
+        : [...prev, algoId]
+    );
+  };
+
   const selectedAlgo = algoMetadata[algo];
   const taskType = selectedAlgo?.description?.toLowerCase().includes('clustering') ? 'clustering' : 'supervised';
   const currentSteps = taskType === 'clustering' ? STEP_SEQUENCES.clustering : STEP_SEQUENCES.supervised;
@@ -193,13 +246,35 @@ export default function TrainingPage() {
         description="Build and train professional-grade ML models step-by-step."
         breadcrumbs={[{ label: 'Dashboard', path: '/app/dashboard' }, { label: 'Training' }]}
         actions={
-          <Button
-            leftIcon={status === 'training' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            onClick={startTraining}
-            disabled={status === 'training'}
-          >
-            {status === 'training' ? 'Training...' : 'Start Training'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant={comparisonMode ? 'primary' : 'outline'}
+              onClick={() => {
+                setComparisonMode(!comparisonMode);
+                setSelectedAlgorithms([]);
+                setComparisonResults(null);
+              }}
+            >
+              {comparisonMode ? 'Exit Compare' : 'Compare Mode'}
+            </Button>
+            <Button
+              leftIcon={status === 'training' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+              onClick={startTraining}
+              disabled={status === 'training' || comparisonMode}
+            >
+              {status === 'training' ? 'Training...' : 'Start Training'}
+            </Button>
+            {comparisonMode && (
+              <Button
+                leftIcon={comparing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
+                onClick={startComparison}
+                disabled={comparing || selectedAlgorithms.length === 0}
+                variant="primary"
+              >
+                {comparing ? 'Comparing...' : `Compare Selected (${selectedAlgorithms.length})`}
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -219,12 +294,24 @@ export default function TrainingPage() {
                 onChange={e => handleDatasetChange(e.target.value)}
               />
               {taskType !== 'clustering' && (
-                <Select
-                  label="Target Column"
-                  options={datasets.find(d => d._id === dataset)?.columns.map((c: string) => ({ value: c, label: c })) || []}
-                  value={targetColumn}
-                  onChange={e => setTargetColumn(e.target.value)}
-                />
+                <>
+                  <Select
+                    label="Target Column"
+                    options={datasets.find(d => d._id === dataset)?.columns.map((c: string) => ({ value: c, label: c })) || []}
+                    value={targetColumn}
+                    onChange={e => setTargetColumn(e.target.value)}
+                  />
+                  {problemType && (
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant={problemType === 'regression' ? 'primary' : problemType === 'classification' ? 'success' : 'secondary'}
+                        className="text-[10px] font-bold uppercase tracking-wider"
+                      >
+                        Problem type: {problemType}
+                      </Badge>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </Card>
@@ -251,26 +338,68 @@ export default function TrainingPage() {
             </Card>
           )}
 
+          {/* Data Sanity Checks Warning Banners */}
+          {sanityChecks?.warnings && sanityChecks.warnings.length > 0 && (
+            <div className="space-y-2">
+              {sanityChecks.warnings.map((warning, idx) => (
+                <div
+                  key={idx}
+                  className={cn(
+                    "flex items-start gap-3 p-3 rounded-xl border text-sm",
+                    warning.type === 'critical'
+                      ? "bg-danger-50 dark:bg-danger-500/10 border-danger-200 dark:border-danger-500/30 text-danger-900 dark:text-danger-100"
+                      : warning.type === 'warning'
+                      ? "bg-warning-50 dark:bg-warning-500/10 border-warning-200 dark:border-warning-500/30 text-warning-900 dark:text-warning-100"
+                      : "bg-info-50 dark:bg-info-500/10 border-info-200 dark:border-info-500/30 text-info-900 dark:text-info-100"
+                  )}
+                >
+                  <Info className={cn(
+                    "h-4 w-4 mt-0.5 shrink-0",
+                    warning.type === 'critical' ? "text-danger-600" :
+                    warning.type === 'warning' ? "text-warning-600" : "text-info-600"
+                  )} />
+                  <span>{warning.message}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           <Card>
             <div className="flex items-center gap-2 mb-4">
               <Cpu className="h-5 w-5 text-secondary-600" />
               <h3 className="font-bold">2. Algorithm</h3>
+              {comparisonMode && (
+                <Badge variant="primary" className="text-[10px]">Multi-Select Active</Badge>
+              )}
             </div>
             <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
               {Object.entries(algoMetadata).map(([id, meta]) => (
                 <button
                   key={id}
-                  onClick={() => setAlgo(id)}
+                  onClick={() => comparisonMode ? toggleAlgorithmSelection(id) : setAlgo(id)}
                   className={cn(
                     "w-full text-left p-3 rounded-xl border transition-all group",
-                    algo === id
+                    !comparisonMode && algo === id
                       ? "border-primary-500 bg-primary-50/50 dark:bg-primary-500/10 shadow-sm"
+                      : comparisonMode && selectedAlgorithms.includes(id)
+                      ? "border-primary-500 bg-primary-50/50 dark:bg-primary-500/10"
                       : "border-ink-200 dark:border-ink-700 hover:border-ink-300"
                   )}
                 >
                   <div className="flex justify-between items-start mb-1">
-                    <span className="font-bold text-sm">{meta.label}</span>
-                    {algo === id && <div className="h-2 w-2 rounded-full bg-primary-500 mt-1" />}
+                    <div className="flex items-center gap-2">
+                      {comparisonMode && (
+                        <input
+                          type="checkbox"
+                          checked={selectedAlgorithms.includes(id)}
+                          onChange={() => {}}
+                          className="rounded border-ink-300 text-primary-600"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      )}
+                      <span className="font-bold text-sm">{meta.label}</span>
+                    </div>
+                    {!comparisonMode && algo === id && <div className="h-2 w-2 rounded-full bg-primary-500 mt-1" />}
                   </div>
                   <p className="text-[10px] text-ink-500 line-clamp-1">{meta.description}</p>
                 </button>
@@ -362,10 +491,41 @@ export default function TrainingPage() {
           <Card className="overflow-hidden">
             <div className="flex items-center gap-2 mb-6">
               <Activity className="h-5 w-5 text-primary-600" />
-              <h3 className="font-bold">Live Performance Kernel</h3>
+              <h3 className="font-bold">
+                {comparisonMode ? 'Algorithm Comparison Results' : 'Live Performance Kernel'}
+              </h3>
             </div>
 
-            {curveUnavailable ? (
+            {comparisonMode && comparisonResults ? (
+              <div className="p-4">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-ink-200 dark:border-ink-700">
+                      <th className="text-left p-3 font-semibold text-ink-500">Algorithm</th>
+                      <th className="text-left p-3 font-semibold text-ink-500">Status</th>
+                      <th className="text-left p-3 font-semibold text-ink-500">Accuracy</th>
+                      <th className="text-left p-3 font-semibold text-ink-500">F1 Score</th>
+                      <th className="text-left p-3 font-semibold text-ink-500">RMSE</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparisonResults.map((result, idx) => (
+                      <tr key={idx} className="border-b border-ink-100 dark:border-ink-800 last:border-0">
+                        <td className="p-3 font-medium">{algoMetadata[result.algorithm]?.label || result.algorithm}</td>
+                        <td className="p-3">
+                          <Badge variant={result.status === 'success' ? 'success' : 'danger'}>
+                            {result.status}
+                          </Badge>
+                        </td>
+                        <td className="p-3">{result.metrics?.accuracy ? (result.metrics.accuracy * 100).toFixed(2) + '%' : '—'}</td>
+                        <td className="p-3">{result.metrics?.f1_score ? result.metrics.f1_score.toFixed(3) : '—'}</td>
+                        <td className="p-3">{result.metrics?.rmse ? result.metrics.rmse.toFixed(3) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : curveUnavailable ? (
               <div className="py-12 text-center text-ink-400">
                 <Info className="h-10 w-10 mx-auto mb-3 opacity-20" />
                 <p className="text-xs uppercase font-bold tracking-widest">{curveUnavailable}</p>

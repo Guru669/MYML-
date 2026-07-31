@@ -49,6 +49,8 @@ export default {
         glass: '0 8px 32px rgba(15, 23, 42, 0.12)',
         'glass-dark': '0 8px 32px rgba(0, 0, 0, 0.35)',
         glow: '0 0 24px rgba(16, 185, 129, 0.35)',
+        'glow-primary': '0 0 32px rgba(16, 185, 129, 0.45)',
+        '2xl-strong': '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
       },
       backdropBlur: {
         xs: '2px',
@@ -61,6 +63,10 @@ export default {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
+        scroll: {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
         'gradient-shift': {
           '0%, 100%': { backgroundPosition: '0% 50%' },
           '50%': { backgroundPosition: '100% 50%' },
@@ -69,6 +75,7 @@ export default {
       animation: {
         'fade-in': 'fade-in 0.4s ease-out',
         shimmer: 'shimmer 1.5s infinite',
+        scroll: 'scroll 30s linear infinite',
         'gradient-shift': 'gradient-shift 8s ease infinite',
       },
     },

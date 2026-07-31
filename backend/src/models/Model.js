@@ -9,6 +9,14 @@ const modelSchema = new mongoose.Schema({
   metrics: { type: Object },
   trainingRunId: { type: mongoose.Schema.Types.ObjectId, ref: 'TrainingRun' },
   version: { type: Number, default: 1 },
+  status: { type: String, enum: ['trained', 'deployed', 'archived'], default: 'trained' },
+  deploymentUrl: { type: String },
+  monitoring: {
+    avgLatency: { type: Number, default: 0 },
+    totalPredictions: { type: Number, default: 0 },
+    errorCount: { type: Number, default: 0 },
+    lastDriftScore: { type: Number, default: 0 }
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Model', modelSchema);

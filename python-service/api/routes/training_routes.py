@@ -68,7 +68,7 @@ async def compare(request: CompareRequest):
             from core.training.task_router import get_task_type
             task_type = get_task_type(algo)
 
-            model, label_encoder = build_and_fit(algo, task_type, X_train, y_train)
+            model, label_encoder = build_and_fit(algo, task_type, X_train, y_train, y_test=y_test)
             metrics = evaluate(model, task_type, X_test, y_test, label_encoder, X_encoded.columns.tolist())
 
             results.append({

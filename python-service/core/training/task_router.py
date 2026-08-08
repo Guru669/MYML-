@@ -47,13 +47,18 @@ def get_task_type(algorithm: str) -> str:
         raise ValueError(f"Unknown algorithm: {algorithm}")
     return TASK_MAP[algorithm]
 
-def build_and_fit(algorithm, task_type, X_train, y_train, params=None):
+def build_and_fit(algorithm, task_type, X_train, y_train, params=None, y_test=None):
     params = params or {}
 
     if task_type == "classification":
         le = LabelEncoder()
-        # Convert to string to handle mixed types and avoid unseen label errors
-        y_train_enc = le.fit_transform(y_train.astype(str))
+        # Fit on combined train+test to avoid unseen label errors
+        if y_test is not None:
+            all_y = pd.concat([pd.Series(y_train), pd.Series(y_test)])
+            le.fit(all_y.astype(str))
+        else:
+            le.fit(y_train.astype(str))
+        y_train_enc = le.transform(y_train.astype(str))
 
         if algorithm in ["logistic_regression", "logistic"]:
             model = LogisticRegression(max_iter=params.get("max_iter", 1000))

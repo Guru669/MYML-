@@ -4,6 +4,7 @@ const modelSchema = new mongoose.Schema({
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true },
   ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   name: { type: String, required: true },
+  algorithm: { type: String },
   type: { type: String },
   filePath: { type: String, required: true },
   metrics: { type: Object },

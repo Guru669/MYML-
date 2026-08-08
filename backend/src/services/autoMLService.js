@@ -17,11 +17,21 @@ exports.runAutoML = async (userId, projectId, datasetId, config) => {
   if (!dataset) throw new Error('Dataset not found');
 
   const absolutePath = path.resolve(dataset.filePath);
-  const result = await pythonClient.post('/api/v1/automl/run', {
-    filePath: absolutePath,
-    config
-  });
+  
+  try {
+    const result = await pythonClient.post('/api/v1/automl/run', {
+      filePath: absolutePath,
+      config
+    });
 
-  // Relay the leaderboard
-  return result;
+    // Relay the leaderboard
+    return result;
+  } catch (error) {
+    console.error('Python AutoML service error:', error.message);
+    if (error.response) {
+      console.error('Python service response:', error.response.data);
+      throw new Error(error.response.data?.error || 'Python service error');
+    }
+    throw new Error('Failed to connect to Python ML service');
+  }
 };

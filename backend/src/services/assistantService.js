@@ -1,4 +1,4 @@
-const assistantRepository = require('../repositories/assistantRepository');
+ const assistantRepository = require('../repositories/assistantRepository');
 const llmService = require('./llmService');
 const projectRepository = require('../repositories/projectRepository');
 

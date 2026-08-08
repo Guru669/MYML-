@@ -48,7 +48,7 @@ def _run_supervised(df, request, task_type, user_id, run_id):
     emit_step(user_id, run_id, "split_data", "completed", detail=f"train={len(X_train)}, test={len(X_test)}")
 
     emit_step(user_id, run_id, "fit_model", "running")
-    model, label_encoder = task_router.build_and_fit(request.algorithm, task_type, X_train, y_train, request.parameters)
+    model, label_encoder = task_router.build_and_fit(request.algorithm, task_type, X_train, y_train, request.parameters, y_test)
 
     # --- LIVE CURVE TRACKING ---
     if request.algorithm in STAGED_ALGORITHMS:

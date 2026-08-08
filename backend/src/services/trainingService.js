@@ -117,6 +117,7 @@ exports.startTraining = async (userId, projectId, datasetId, config) => {
         projectId: targetProjectId,
         ownerId: userId,
         name: config.modelName || `Model_${trainingRun._id}`,
+        algorithm: config.algorithm,
         type: result.task_type,
         filePath: result.modelPath,
         metrics: result.metrics,

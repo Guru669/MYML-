@@ -1,3 +1,15 @@
+import sys
+import os
+
+# Force isolation by using a local packages directory
+local_packages = os.path.join(os.path.dirname(__file__), "local_packages")
+if os.path.exists(local_packages):
+    # Insert at the beginning to override any other paths
+    sys.path.insert(0, local_packages)
+
+# Strip out problematic global paths that cause version conflicts
+sys.path = [p for p in sys.path if "E:\\PythonPackages" not in p and "hermes-agent" not in p]
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware

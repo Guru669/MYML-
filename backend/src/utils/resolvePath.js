@@ -28,6 +28,15 @@ function resolveFilePath(filePath) {
     return inBackendUploads;
   }
 
+  // Check in python-service storage
+  const normalizedPath = filePath.replace(/\\/g, '/');
+  if (normalizedPath.startsWith('storage/')) {
+    const inPythonStorage = path.resolve(__dirname, '../../../python-service', filePath);
+    if (fs.existsSync(inPythonStorage)) {
+      return inPythonStorage;
+    }
+  }
+
   // Fallback to relativeToCwd or original
   return relativeToCwd;
 }

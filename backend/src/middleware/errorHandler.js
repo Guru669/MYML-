@@ -11,10 +11,11 @@ exports.errorHandler = (err, req, res, next) => {
 
   const status = err.statusCode || 500;
 
-  // Return more info if in development mode (optional, but good for now)
+  // Return more info to help debug
   res.status(status).json({
     error: err.message || 'Internal server error',
     type: err.name,
+    status: status,
     path: req.originalUrl
   });
 };

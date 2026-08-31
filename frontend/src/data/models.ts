@@ -1,11 +1,4 @@
-export const models = [
-  { id: 'mdl-001', name: 'Churn XGBoost v3', algorithm: 'XGBoost', version: '3.1.0', status: 'deployed', accuracy: 0.942, trainTime: 184, created: '2025-06-14', dataset: 'Customer Churn', f1: 0.928, precision: 0.935, recall: 0.921 },
-  { id: 'mdl-002', name: 'Housing GBM', algorithm: 'Gradient Boosting', version: '1.2.0', status: 'trained', accuracy: 0.891, trainTime: 312, created: '2025-06-13', dataset: 'Housing Prices', f1: 0.884, precision: 0.879, recall: 0.889 },
-  { id: 'mdl-003', name: 'Credit Logistic', algorithm: 'Logistic Regression', version: '2.0.1', status: 'trained', accuracy: 0.812, trainTime: 42, created: '2025-06-11', dataset: 'Credit Risk', f1: 0.806, precision: 0.814, recall: 0.798 },
-  { id: 'mdl-004', name: 'MNIST CNN', algorithm: 'Neural Network', version: '5.0.0', status: 'deployed', accuracy: 0.991, trainTime: 4120, created: '2025-06-09', dataset: 'MNIST Images', f1: 0.990, precision: 0.991, recall: 0.989 },
-  { id: 'mdl-005', name: 'Iris RF', algorithm: 'Random Forest', version: '1.0.0', status: 'archived', accuracy: 0.967, trainTime: 8, created: '2025-06-06', dataset: 'Iris', f1: 0.965, precision: 0.967, recall: 0.963 },
-  { id: 'mdl-006', name: 'Wine SVM', algorithm: 'Support Vector Machine', version: '1.4.2', status: 'trained', accuracy: 0.874, trainTime: 96, created: '2025-06-03', dataset: 'Wine Quality', f1: 0.868, precision: 0.871, recall: 0.865 },
-];
+export const models = [];
 
 export const leaderboard = [
   { rank: 1, name: 'Churn XGBoost v3', algorithm: 'XGBoost', accuracy: 0.942, f1: 0.928, trainTime: 184, status: 'best' },

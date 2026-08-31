@@ -76,10 +76,10 @@ export default function EvaluationPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {metrics.map((m, i) => (
           <motion.div key={m.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-            <Card className="text-center">
+            <Card className="text-center h-full">
               <div className={cn('mx-auto h-10 w-10 rounded-xl flex items-center justify-center mb-2',
                 m.color === 'primary' && 'bg-primary-100 text-primary-600 dark:bg-primary-500/20',
                 m.color === 'secondary' && 'bg-secondary-100 text-secondary-600 dark:bg-secondary-500/20',
@@ -90,7 +90,9 @@ export default function EvaluationPage() {
                 <m.icon className="h-5 w-5" />
               </div>
               <p className="text-[10px] uppercase tracking-wider font-bold text-ink-400">{m.label}</p>
-              <p className="text-2xl font-bold text-ink-900 dark:text-ink-50 mt-1">{((m.value as number).toFixed(3))}</p>
+              <p className="text-2xl font-bold text-ink-900 dark:text-ink-50 mt-1">
+                {typeof m.value === 'number' ? m.value.toFixed(3) : '0.000'}
+              </p>
             </Card>
           </motion.div>
         ))}
@@ -105,31 +107,58 @@ export default function EvaluationPage() {
           )}
         </ChartCard>
 
-        <Card>
-          <h3 className="font-bold text-ink-900 dark:text-ink-50 mb-4">Confusion Matrix</h3>
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-bold text-ink-900 dark:text-ink-50">Confusion Matrix</h3>
+            {cm.length > 0 && (
+              <Badge variant={cm.length > 8 ? 'warning' : 'primary'}>
+                {cm.length} Classes
+              </Badge>
+            )}
+          </div>
+
           {cm.length > 0 ? (
              <div className="space-y-4">
-               <div className="grid grid-cols-1 gap-1">
-                 {cm.map((row: any[], i: number) => (
-                   <div key={i} className="flex gap-1">
-                     {row.map((val: number, j: number) => (
-                       <div key={j} className={cn(
-                         "flex-1 p-8 rounded-xl text-center font-bold text-lg border",
-                         i === j ? "bg-success-500/10 border-success-500/20 text-success-700 dark:text-success-400" : "bg-ink-50 dark:bg-ink-800/40 border-ink-100 dark:border-ink-700 text-ink-400"
+               <div className="overflow-x-auto pb-4 -mx-6 px-6">
+                 <div
+                   className="grid gap-1 min-w-max"
+                   style={{
+                     gridTemplateColumns: `repeat(${cm[0].length}, minmax(${cm.length > 10 ? '80px' : '120px'}, 1fr))`
+                   }}
+                 >
+                   {cm.map((row: any[], i: number) => (
+                     row.map((val: number, j: number) => (
+                       <div key={`${i}-${j}`} className={cn(
+                         "p-4 md:p-6 rounded-xl text-center font-bold text-lg border transition-all duration-200",
+                         i === j
+                          ? (val > 0 ? "bg-success-500/20 border-success-500/40 text-success-700 dark:text-success-300" : "bg-success-500/5 border-success-500/10 text-success-700/40 dark:text-success-400/30")
+                          : (val > 0 ? "bg-danger-500/10 border-danger-500/20 text-danger-700 dark:text-danger-400" : "bg-ink-50 dark:bg-ink-800/40 border-ink-100 dark:border-ink-700 text-ink-400/30")
                        )}>
-                         {val}
-                         <p className="text-[10px] font-normal uppercase tracking-widest mt-1">
-                           {i === j ? 'Correct' : 'Misclassified'}
+                         <span className="block">{val}</span>
+                         <p className="text-[8px] md:text-[10px] font-normal uppercase tracking-widest mt-1 opacity-60">
+                           {i === j ? 'Correct' : 'Error'}
                          </p>
                        </div>
-                     ))}
-                   </div>
-                 ))}
+                     ))
+                   ))}
+                 </div>
                </div>
-               <p className="text-center text-xs text-ink-400 italic">Rows: Actual Class | Columns: Predicted Class</p>
+               <div className="flex items-center justify-center gap-6 text-[10px] text-ink-400 uppercase tracking-widest font-medium border-t border-ink-100 dark:border-ink-800 pt-4">
+                 <div className="flex items-center gap-2">
+                   <div className="w-3 h-3 rounded-sm bg-success-500/20 border border-success-500/40"></div>
+                   <span>Actual Correct</span>
+                 </div>
+                 <div className="flex items-center gap-2">
+                   <div className="w-3 h-3 rounded-sm bg-danger-500/10 border border-danger-500/20"></div>
+                   <span>Prediction Error</span>
+                 </div>
+               </div>
+               <p className="text-center text-[10px] text-ink-400 italic">Rows: Actual Class | Columns: Predicted Class</p>
              </div>
           ) : (
-            <div className="h-64 flex items-center justify-center text-ink-400 text-sm">Matrix not available</div>
+            <div className="h-64 flex items-center justify-center text-ink-400 text-sm border-2 border-dashed border-ink-100 dark:border-ink-800 rounded-2xl">
+              Matrix not available for this model type
+            </div>
           )}
         </Card>
       </div>

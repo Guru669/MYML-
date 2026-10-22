@@ -3,19 +3,13 @@ import { type ColumnDef } from '@tanstack/react-table';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
-  Upload, Download, Trash2, Eye, FileText, Database, CheckCircle2, AlertTriangle,
-  Clock, Grid3x3, List, Tag, GitBranch, Activity, X, FileUp, HardDrive,
+  Upload, Trash2, Eye, FileText, Database,
+  Grid3x3, List, X, FileUp,
 } from 'lucide-react';
 import { PageHeader, Card, Button, Badge, DataTable, Modal } from '../../components/ui';
 import api from '../../services/api';
-import { formatBytes, formatDate, cn } from '../../utils';
+import { formatDate, cn } from '../../utils';
 
-const statusVariant: Record<string, any> = {
-  ready: 'success', processing: 'warning', archived: 'neutral',
-};
-const statusIcon: Record<string, any> = {
-  ready: CheckCircle2, processing: Clock, archived: AlertTriangle,
-};
 
 export default function DatasetsPage() {
   const [data, setData] = useState<any[]>([]);
@@ -29,7 +23,7 @@ export default function DatasetsPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [filterType, setFilterType] = useState<string>('all');
+  const [filterType] = useState<string>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchDatasets = async () => {
@@ -60,8 +54,6 @@ export default function DatasetsPage() {
       toast.error('Failed to delete dataset');
     }
   };
-
-  const onDownload = (ds: any) => toast.success(`Downloading ${ds.name}…`);
 
   const handleUpload = async (event: any) => {
     let file: File | undefined;
@@ -127,10 +119,15 @@ export default function DatasetsPage() {
         </div>
       ),
     },
-    { header: 'Rows', accessorKey: 'rowCount', cell: (i) => i.getValue()?.toLocaleString() || '-' },
-    { header: 'Cols', accessorKey: 'columns', cell: (i) => i.getValue()?.length || '-' },
-    { header: 'Quality', accessorKey: 'qualityScore', cell: (i) => `${i.getValue() || 0}%` },
-    { header: 'Created', accessorKey: 'createdAt', cell: (i) => formatDate(i.getValue()) },
+    { header: 'Rows', accessorKey: 'rowCount', cell: (i: any) => i.getValue() ? Number(i.getValue()).toLocaleString() : '-' },
+    { header: 'Cols', accessorKey: 'columns', cell: (i: any) => {
+      const v = i.getValue();
+      if (Array.isArray(v)) return v.length;
+      if (v && typeof v === 'object') return Object.keys(v).length;
+      return '-';
+    }},
+    { header: 'Quality', accessorKey: 'qualityScore', cell: (i: any) => `${i.getValue() || 0}%` },
+    { header: 'Created', accessorKey: 'createdAt', cell: (i: any) => i.getValue() ? formatDate(String(i.getValue())) : '-' },
     {
       header: 'Actions',
       id: 'actions',

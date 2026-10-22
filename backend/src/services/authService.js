@@ -12,7 +12,15 @@ exports.signup = async (userData) => {
       throw error;
     }
     const user = await userRepository.create({ ...userData, email });
-    return { userId: user._id, email: user.email, name: user.name };
+    return {
+      userId: user._id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      organization: user.organization,
+      bio: user.bio,
+      avatar: user.avatar
+    };
   } catch (err) {
     if (err.code === 11000) {
       const error = new Error('User already exists');
@@ -45,7 +53,15 @@ exports.login = async (email, password) => {
   return {
     token,
     refreshToken,
-    user: { userId: user._id, email: user.email, name: user.name }
+    user: {
+      userId: user._id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      organization: user.organization,
+      bio: user.bio,
+      avatar: user.avatar
+    }
   };
 };
 

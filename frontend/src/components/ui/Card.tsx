@@ -1,12 +1,13 @@
 import { forwardRef, type HTMLAttributes } from 'react';
-import { motion } from 'framer-motion';
+import { motion, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '../../utils';
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
+interface CardProps extends HTMLMotionProps<'div'> {
   glass?: boolean;
   hover?: boolean;
   delay?: number;
 }
+
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, glass = true, hover = false, delay = 0, children, ...props }, ref) => (

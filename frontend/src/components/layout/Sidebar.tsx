@@ -76,7 +76,6 @@ export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
   const [search, setSearch] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
-  const [showSearch, setShowSearch] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -138,8 +137,6 @@ export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
               ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onFocus={() => setShowSearch(true)}
-              onBlur={() => setTimeout(() => setShowSearch(false), 150)}
               placeholder="Search menu…"
               className="w-full rounded-xl border border-ink-200 dark:border-ink-700 bg-ink-50 dark:bg-ink-800/60 pl-9 pr-3 py-2 text-xs text-ink-900 dark:text-ink-50 placeholder:text-ink-400 focus:border-primary-500 focus:outline-none"
             />
@@ -167,7 +164,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
               <Clock className="h-3 w-3" /> Recent
             </p>
             {recentItems.map((item) => (
-              <NavItem key={item.path} item={item} collapsed={collapsed} onClose={onClose} onToggleFav={() => toggleFav(item.path)} />
+              <NavItem key={item.path} item={item} collapsed={collapsed} onClose={onClose} isFav={favorites.includes(item.path)} onToggleFav={() => toggleFav(item.path)} />
             ))}
           </div>
         )}

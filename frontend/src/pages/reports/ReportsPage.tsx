@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { FileText, Download, Trash2, Eye, Plus, FileCheck, Clock, BarChart3, TrendingUp, FileStack, Loader2 } from 'lucide-react';
+import { FileText, Download, Trash2, Eye, Plus, FileCheck, BarChart3, TrendingUp, FileStack, Loader2 } from 'lucide-react';
 import { PageHeader, Card, Button, Badge, DataTable, Modal, EmptyState } from '../../components/ui';
 import api from '../../services/api';
 import { formatDate, cn } from '../../utils';

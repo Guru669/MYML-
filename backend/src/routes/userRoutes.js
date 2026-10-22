@@ -31,7 +31,9 @@ const upload = multer({
   }
 });
 
+router.get('/', userController.getAllUsers);
 router.get('/me', userController.getProfile);
 router.put('/profile', upload.single('avatar'), userController.updateProfile);
+router.patch('/:id/status', userController.updateUserStatus);
 
 module.exports = router;

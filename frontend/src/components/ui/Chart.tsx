@@ -55,7 +55,7 @@ export function ChartCard({ title, description, children, height = 280, actions,
   );
 }
 
-export function LineChartCard({ data, xKey, lines, ...rest }: any) {
+export function LineChartCard({ data, xKey, lines }: any) {
   const { theme } = useTheme();
   const grid = theme === 'dark' ? '#1e293b' : '#e2e8f0';
   const axis = theme === 'dark' ? '#64748b' : '#94a3b8';
@@ -75,7 +75,7 @@ export function LineChartCard({ data, xKey, lines, ...rest }: any) {
   );
 }
 
-export function AreaChartCard({ data, xKey, areas, ...rest }: any) {
+export function AreaChartCard({ data, xKey, areas }: any) {
   const { theme } = useTheme();
   const grid = theme === 'dark' ? '#1e293b' : '#e2e8f0';
   const axis = theme === 'dark' ? '#64748b' : '#94a3b8';

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { User, Palette, Bell, Shield, Sliders, Save, Moon, Sun, Monitor, Key, Smartphone, Check } from 'lucide-react';
 import { PageHeader, Card, Button, Input, Select, ThemeSwitcher, Badge } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils';
 
 const sections = [
@@ -16,11 +17,44 @@ const sections = [
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
+  const { user, updateUser } = useAuth();
   const [active, setActive] = useState('profile');
+  const [name, setName] = useState(user?.name || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [organization, setOrganization] = useState(user?.organization || 'MyML Studio');
+  const [role, setRole] = useState<string>(user?.role || 'Admin');
+  const [bio, setBio] = useState(user?.bio || '');
+  const [saving, setSaving] = useState(false);
   const [notif, setNotif] = useState({ email: true, push: true, training: true, reports: false, mentions: true });
   const [prefs, setPrefs] = useState({ language: 'en', timezone: 'UTC', autoSave: true, beta: false });
 
-  const save = () => toast.success('Settings saved');
+  useEffect(() => {
+    if (user) {
+      setName(user.name || '');
+      setEmail(user.email || '');
+      setOrganization(user.organization || 'MyML Studio');
+      setRole(user.role || 'Admin');
+      setBio(user.bio || '');
+    }
+  }, [user]);
+
+  const save = async () => {
+    try {
+      setSaving(true);
+      await updateUser({
+        name,
+        email,
+        organization,
+        role: role as any,
+        bio,
+      });
+      toast.success('Settings saved successfully');
+    } catch {
+      toast.error('Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div>
@@ -54,18 +88,35 @@ export default function SettingsPage() {
         <div className="lg:col-span-3">
           {active === 'profile' && (
             <Card>
-              <h3 className="font-bold text-ink-900 dark:text-ink-50 mb-4">Profile Settings</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-bold text-ink-900 dark:text-ink-50">Profile Settings</h3>
+                <Button size="sm" leftIcon={<Save className="h-4 w-4" />} onClick={save} loading={saving}>Save profile</Button>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="Full name" defaultValue="Aisha Rahman" />
-                <Input label="Email" defaultValue="aisha@northwind.io" />
-                <Input label="Organization" defaultValue="Northwind" />
-                <Select label="Role" options={[{ value: 'admin', label: 'Admin' }, { value: 'engineer', label: 'Engineer' }, { value: 'viewer', label: 'Viewer' }]} />
+                <Input label="Full name" value={name} onChange={(e) => setName(e.target.value)} />
+                <Input label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input label="Organization" value={organization} onChange={(e) => setOrganization(e.target.value)} />
+                <Select
+                  label="Role"
+                  value={role.toLowerCase()}
+                  onChange={(e) => setRole(e.target.value)}
+                  options={[{ value: 'admin', label: 'Admin' }, { value: 'engineer', label: 'Engineer' }, { value: 'viewer', label: 'Viewer' }]}
+                />
               </div>
               <div className="mt-4">
                 <label className="block text-sm font-medium text-ink-700 dark:text-ink-300 mb-1.5">Bio</label>
-                <textarea defaultValue="Head of Data at Northwind." rows={3} className="w-full rounded-xl border border-ink-200 dark:border-ink-700 bg-white/70 dark:bg-ink-900/60 px-4 py-2.5 text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none" />
+                <textarea
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-xl border border-ink-200 dark:border-ink-700 bg-white/70 dark:bg-ink-900/60 px-4 py-2.5 text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none"
+                  placeholder="Tell us about yourself..."
+                />
               </div>
-              <Link to="/app/profile" className="mt-4 inline-block text-sm text-primary-600 hover:underline">View full profile →</Link>
+              <div className="mt-4 flex items-center justify-between">
+                <Link to="/app/profile" className="text-sm text-primary-600 hover:underline">View full profile →</Link>
+                <Button leftIcon={<Save className="h-4 w-4" />} onClick={save} loading={saving}>Save changes</Button>
+              </div>
             </Card>
           )}
 

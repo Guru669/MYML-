@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react';
+import { forwardRef } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { cn } from '../../utils';
@@ -6,12 +6,13 @@ import { cn } from '../../utils';
 type Variant = 'primary' | 'secondary' | 'accent' | 'ghost' | 'outline' | 'danger' | 'success';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
 
-interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'ref'> {
+interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'ref' | 'children'> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 const variants: Record<Variant, string> = {

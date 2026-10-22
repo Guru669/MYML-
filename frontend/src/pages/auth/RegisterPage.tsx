@@ -40,8 +40,9 @@ export default function RegisterPage() {
       await registerUser(data.name, data.email, data.password);
       toast.success('Account created! Welcome to MyML Studio.');
       navigate('/app/dashboard');
-    } catch {
-      toast.error('Registration failed. Try again.');
+    } catch (err: any) {
+      const msg = err.response?.data?.error || 'Registration failed. Try again.';
+      toast.error(msg);
     }
   };
 

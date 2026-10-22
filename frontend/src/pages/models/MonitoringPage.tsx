@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   Activity, Clock, AlertCircle, Zap, ShieldCheck,
-  BarChart3, Cpu, HardDrive, RefreshCw, ExternalLink,
+  BarChart3, RefreshCw, ExternalLink,
   ChevronUp, ChevronDown
 } from 'lucide-react';
 import { PageHeader, Card, Button, Badge } from '../../components/ui';

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Search, ArrowRight, CornerDownLeft, Command, type LucideIcon,
+  Search, CornerDownLeft, Command,
 } from 'lucide-react';
 import { NAV_ITEMS } from '../../constants';
 import * as Icons from 'lucide-react';
@@ -17,7 +17,7 @@ interface CommandItem {
   id: string;
   label: string;
   hint: string;
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   action: () => void;
   group: string;
 }

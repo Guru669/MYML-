@@ -31,8 +31,9 @@ export default function LoginPage() {
       await login(data.email, data.password);
       toast.success('Welcome back!');
       navigate('/app/dashboard');
-    } catch {
-      toast.error('Login failed. Check your credentials.');
+    } catch (err: any) {
+      const msg = err.response?.data?.error || 'Login failed. Check your credentials.';
+      toast.error(msg);
     }
   };
 

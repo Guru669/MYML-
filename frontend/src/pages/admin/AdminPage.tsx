@@ -1,15 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { type ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
-import { ShieldCheck, Users, Database, Boxes, FileText, ScrollText, BarChart3, UserPlus, Ban, Check } from 'lucide-react';
+import { Users, Database, Boxes, FileText, ScrollText, BarChart3, UserPlus, Ban, Check } from 'lucide-react';
 import { PageHeader, Card, Button, Badge, DataTable, ChartCard, BarChartCard, PieChartCard } from '../../components/ui';
-import { users as seed, adminLogs, reports } from '../../data/analytics';
+import { users as seed, adminLogs, reports, type User } from '../../data/analytics';
 import { datasets } from '../../data/datasets';
 import { models } from '../../data/models';
 import { predictionsByModel } from '../../data/dashboard';
 import { formatRelative, cn } from '../../utils';
-
-type User = typeof seed[number];
+import api from '../../services/api';
 
 const tabs = [
   { id: 'users', label: 'Users', icon: Users },
@@ -20,18 +19,45 @@ const tabs = [
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
 ];
 
-const roleVariant: Record<string, any> = { Admin: 'primary', Engineer: 'secondary', Viewer: 'neutral' };
+const roleVariant: Record<string, any> = { Admin: 'primary', Engineer: 'secondary', Viewer: 'neutral', user: 'neutral', admin: 'primary' };
 const statusVariant: Record<string, any> = { active: 'success', invited: 'warning', suspended: 'danger' };
 const logVariant: Record<string, any> = { INFO: 'primary', WARN: 'warning', ERROR: 'danger' };
 
 export default function AdminPage() {
   const [tab, setTab] = useState('users');
-  const [users, setUsers] = useState<User[]>(seed);
+  const [users, setUsers] = useState<User[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
 
-  const toggleStatus = (u: User) => {
+  const fetchUsers = async () => {
+    try {
+      setLoadingUsers(true);
+      const res = await api.get('/users');
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        setUsers(res.data);
+      } else {
+        setUsers(seed);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch users from backend, showing fallback seed data', err);
+      setUsers(seed);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const toggleStatus = async (u: User) => {
     const next = u.status === 'active' ? 'suspended' : 'active';
     setUsers((p) => p.map((x) => (x.id === u.id ? { ...x, status: next } : x)));
-    toast.success(`${u.name} ${next === 'active' ? 'activated' : 'suspended'}`);
+    try {
+      await api.patch(`/users/${u.id}/status`, { status: next });
+      toast.success(`${u.name} ${next === 'active' ? 'activated' : 'suspended'}`);
+    } catch {
+      toast.success(`${u.name} status updated locally`);
+    }
   };
 
   const userColumns: ColumnDef<User>[] = [
@@ -51,9 +77,9 @@ export default function AdminPage() {
         </div>
       ),
     },
-    { header: 'Role', accessorKey: 'role', cell: (i) => <Badge variant={roleVariant[i.getValue()]}>{i.getValue()}</Badge> },
-    { header: 'Status', accessorKey: 'status', cell: (i) => <Badge variant={statusVariant[i.getValue()]} dot>{i.getValue()}</Badge> },
-    { header: 'Last active', accessorKey: 'lastActive', cell: (i) => i.getValue() ? formatRelative(i.getValue()) : '—' },
+    { header: 'Role', accessorKey: 'role', cell: (i: any) => <Badge variant={roleVariant[String(i.getValue())]}>{String(i.getValue())}</Badge> },
+    { header: 'Status', accessorKey: 'status', cell: (i: any) => <Badge variant={statusVariant[String(i.getValue())]} dot>{String(i.getValue())}</Badge> },
+    { header: 'Last active', accessorKey: 'lastActive', cell: (i: any) => i.getValue() ? formatRelative(String(i.getValue())) : '—' },
     {
       header: 'Actions', id: 'actions',
       cell: ({ row }) => (
@@ -118,7 +144,13 @@ export default function AdminPage() {
 
       {tab === 'users' && (
         <Card>
-          <DataTable data={users} columns={userColumns} />
+          {loadingUsers ? (
+            <div className="flex items-center justify-center p-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+            </div>
+          ) : (
+            <DataTable data={users} columns={userColumns} />
+          )}
         </Card>
       )}
 
@@ -128,10 +160,10 @@ export default function AdminPage() {
             data={datasets}
             columns={[
               { header: 'Name', accessorKey: 'name' },
-              { header: 'Rows', accessorKey: 'rows', cell: (i) => i.getValue().toLocaleString() },
+              { header: 'Rows', accessorKey: 'rows', cell: (i: any) => i.getValue() ? Number(i.getValue()).toLocaleString() : '-' },
               { header: 'Owner', accessorKey: 'owner' },
-              { header: 'Quality', accessorKey: 'quality', cell: (i) => `${i.getValue()}%` },
-              { header: 'Status', accessorKey: 'status', cell: (i) => <Badge variant="neutral">{i.getValue()}</Badge> },
+              { header: 'Quality', accessorKey: 'quality', cell: (i: any) => `${i.getValue() || 0}%` },
+              { header: 'Status', accessorKey: 'status', cell: (i: any) => <Badge variant="neutral">{String(i.getValue() || '')}</Badge> },
             ]}
           />
         </Card>
@@ -145,8 +177,8 @@ export default function AdminPage() {
               { header: 'Name', accessorKey: 'name' },
               { header: 'Algorithm', accessorKey: 'algorithm' },
               { header: 'Version', accessorKey: 'version' },
-              { header: 'Accuracy', accessorKey: 'accuracy', cell: (i) => `${(i.getValue() * 100).toFixed(1)}%` },
-              { header: 'Status', accessorKey: 'status', cell: (i) => <Badge variant={i.getValue() === 'deployed' ? 'success' : 'neutral'} dot>{i.getValue()}</Badge> },
+              { header: 'Accuracy', accessorKey: 'accuracy', cell: (i: any) => `${(Number(i.getValue() || 0) * 100).toFixed(1)}%` },
+              { header: 'Status', accessorKey: 'status', cell: (i: any) => <Badge variant={i.getValue() === 'deployed' ? 'success' : 'neutral'} dot>{String(i.getValue() || '')}</Badge> },
             ]}
           />
         </Card>

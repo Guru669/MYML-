@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
   Lightbulb, Database, Target, TrendingUp, Clock, Gauge, Layers,
-  Check, X, Sparkles, ChevronRight, BarChart3, Zap, Brain, Activity,
-  ArrowRight, RefreshCw,
+  Check, X, Sparkles, ChevronRight, Zap, Brain, Activity,
+  ArrowRight,
 } from 'lucide-react';
 import { PageHeader, Card, Button, Badge } from '../../components/ui';
 import api from '../../services/api';

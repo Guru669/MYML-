@@ -5,9 +5,9 @@ import * as Icons from 'lucide-react';
 import {
   TrendingUp, TrendingDown, ArrowRight, Activity, Upload, BrainCircuit,
   Lightbulb, FileText, Boxes, Database, Sparkles, HardDrive, Cpu,
-  Zap, Star, Clock, CheckCircle2, AlertTriangle, Rocket,
+  Rocket,
 } from 'lucide-react';
-import { PageHeader, Card, Badge, ChartCard, AreaChartCard, PieChartCard, BarChartCard } from '../../components/ui';
+import { PageHeader, Card, Badge, ChartCard, AreaChartCard, PieChartCard } from '../../components/ui';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { formatRelative, cn } from '../../utils';
@@ -60,7 +60,6 @@ export default function DashboardPage() {
     recentActivity = [],
     recentDatasets = [],
     recentModels = [],
-    recentReports = [],
     avgQuality = 0,
     deployedCount = 0,
     accuracyTrend = [],

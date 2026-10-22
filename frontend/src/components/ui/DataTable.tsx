@@ -137,6 +137,6 @@ export function DataTable<T>({
 }
 
 // Helper to make sortable header cells
-export function SortHeader({ column, children }: { column: Column<unknown>; children: React.ReactNode }) {
+export function SortHeader({ column: _column, children }: { column?: Column<unknown>; children: React.ReactNode }) {
   return <span>{children}</span>;
 }

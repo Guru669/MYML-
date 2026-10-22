@@ -8,6 +8,8 @@ export interface User {
   email: string;
   role: 'Admin' | 'Engineer' | 'Viewer';
   avatar: string | null;
+  organization?: string;
+  bio?: string;
 }
 
 interface AuthContextValue {
@@ -16,18 +18,10 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
-  updateUser: (patch: Partial<User>) => void;
+  updateUser: (patch: Partial<User>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-const DEMO_USER: User = {
-  id: 'usr-001',
-  name: 'Aisha Rahman',
-  email: 'aisha@northwind.io',
-  role: 'Admin',
-  avatar: 'https://images.pexels.com/photos/3756679/pexels-photo-3756679.jpeg?auto=compress&cs=tinysrgb&w=200',
-};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => {
@@ -52,17 +46,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('myml-token', token);
     localStorage.setItem('myml-refresh-token', refreshToken);
     persist({
-      id: backendUser.userId || backendUser.id,
+      id: backendUser.userId || backendUser.id || backendUser._id,
       name: backendUser.name,
       email: backendUser.email,
-      role: 'Admin', // Default to Admin for UI dashboard privileges
-      avatar: DEMO_USER.avatar,
+      role: backendUser.role || 'Admin',
+      avatar: backendUser.avatar || null,
+      organization: backendUser.organization || 'MyML Studio',
+      bio: backendUser.bio || 'Machine Learning Engineer & Data Enthusiast',
     });
   };
 
   const register = async (name: string, email: string, password: string) => {
     await api.post('/auth/signup', { name, email, password });
-    // Automatically log in after registration
     await login(email, password);
   };
 
@@ -72,8 +67,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persist(null);
   };
 
-  const updateUser = (patch: Partial<User>) =>
-    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+  const updateUser = async (patch: Partial<User>) => {
+    setUser((prev) => {
+      const next = prev ? { ...prev, ...patch } : null;
+      if (next) localStorage.setItem('myml-user', JSON.stringify(next));
+      return next;
+    });
+    try {
+      await api.put('/users/profile', patch);
+    } catch (err) {
+      console.warn('Could not sync user profile to backend:', err);
+    }
+  };
+
+  // Sync profile from backend on startup if token is available
+  useEffect(() => {
+    const token = localStorage.getItem('myml-token');
+    if (token) {
+      api.get('/users/me').then((res) => {
+        if (res.data) {
+          persist({
+            id: res.data.userId || res.data.id,
+            name: res.data.name,
+            email: res.data.email,
+            role: res.data.role || 'Admin',
+            avatar: res.data.avatar || null,
+            organization: res.data.organization || 'MyML Studio',
+            bio: res.data.bio || 'Machine Learning Engineer & Data Enthusiast',
+          });
+        }
+      }).catch((_err) => {
+        // Token might be expired or not yet valid
+      });
+    }
+  }, []);
 
   useEffect(() => {
     if (user?.id) {

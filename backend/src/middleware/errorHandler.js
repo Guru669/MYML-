@@ -1,19 +1,20 @@
 exports.errorHandler = (err, req, res, next) => {
-  // Enhanced logging for debugging 500 errors
   console.error('--- API ERROR ---');
   console.error(`Path: ${req.originalUrl}`);
   console.error(`Method: ${req.method}`);
   if (err.name === 'CastError') {
     console.error(`Database Cast Error: Invalid ${err.kind} at ${err.path}`);
   }
-  console.error(err.stack);
+  console.error(err.stack || err);
   console.error('-----------------');
 
-  const status = err.statusCode || 500;
+  let status = err.statusCode || 500;
+  if (err.name === 'ValidationError' || err.name === 'CastError') {
+    status = 400;
+  }
 
-  // Return more info to help debug
   res.status(status).json({
-    error: err.message || 'Internal server error',
+    error: err.name === 'CastError' ? `Invalid ID format for ${err.path}` : (err.message || 'Internal server error'),
     type: err.name,
     status: status,
     path: req.originalUrl

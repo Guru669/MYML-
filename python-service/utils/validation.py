@@ -25,7 +25,8 @@ def validate_target_for_task(y: pd.Series, task_type: str):
         if unique_count > 100:
             raise ValueError(
                 f"Target column '{col_name}' has {unique_count} unique values. "
-                f"This is too high for classification — it looks like a continuous number or a unique ID."
+                f"This is too high for classification. If this is a number, please use a REGRESSION algorithm "
+                f"(like Linear Regression or Random Forest Regressor) instead."
             )
 
 def assert_all_numeric(X: pd.DataFrame, stage: str = ""):

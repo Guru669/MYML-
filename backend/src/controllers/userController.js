@@ -36,19 +36,27 @@ exports.updateProfile = async (req, res, next) => {
     updateData.lastActive = new Date();
 
     if (req.file) {
-      const user = await userRepository.findById(req.user.userId);
+      // If there's an old avatar, delete it
+      const user = await userRepository.findById(req.user._id);
       if (user && user.avatar && user.avatar.startsWith('/uploads/avatars/')) {
         const oldPath = path.join(__dirname, '../../', user.avatar);
         if (fs.existsSync(oldPath)) {
-          fs.unlinkSync(oldPath);
+          try {
+            fs.unlinkSync(oldPath);
+          } catch (e) {
+            console.warn('Failed to delete old avatar:', e.message);
+          }
         }
       }
       updateData.avatar = `/uploads/avatars/${req.file.filename}`;
     }
 
-    const updatedUser = await userRepository.update(req.user.userId, updateData);
+    const updatedUser = await userRepository.update(req.user._id, updateData);
+
     if (!updatedUser) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      throw error;
     }
 
     res.status(200).json({
@@ -68,9 +76,11 @@ exports.updateProfile = async (req, res, next) => {
 
 exports.getProfile = async (req, res, next) => {
   try {
-    const user = await userRepository.findById(req.user.userId);
+    const user = await userRepository.findById(req.user._id);
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      throw error;
     }
     res.status(200).json({
       userId: user._id.toString(),

@@ -163,17 +163,17 @@ export default function DatasetsPage() {
       />
 
       {/* Stat strip */}
-      <div className="grid gap-4 sm:grid-cols-4 mb-6">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         {[
           { label: 'Total datasets', value: datasetsArray.length, icon: Database, color: 'primary' },
           { label: 'Total rows', value: datasetsArray.reduce((s, d) => s + (d.rowCount || 0), 0).toLocaleString(), icon: FileText, color: 'accent' },
         ].map((s) => (
           <Card key={s.label} className="flex items-center gap-3">
-            <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center', s.color === 'primary' && 'bg-primary-100 text-primary-600 dark:bg-primary-500/20', s.color === 'success' && 'bg-success-100 text-success-600 dark:bg-success-500/20', s.color === 'warning' && 'bg-warning-100 text-warning-600 dark:bg-warning-500/20', s.color === 'accent' && 'bg-accent-100 text-accent-600 dark:bg-accent-500/20')}>
+            <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center shrink-0', s.color === 'primary' && 'bg-primary-100 text-primary-600 dark:bg-primary-500/20', s.color === 'success' && 'bg-success-100 text-success-600 dark:bg-success-500/20', s.color === 'warning' && 'bg-warning-100 text-warning-600 dark:bg-warning-500/20', s.color === 'accent' && 'bg-accent-100 text-accent-600 dark:bg-accent-500/20')}>
               <s.icon className="h-5 w-5" />
             </div>
-            <div>
-              <p className="text-xs text-ink-500">{s.label}</p>
+            <div className="min-w-0">
+              <p className="text-xs text-ink-500 truncate">{s.label}</p>
               <p className="text-lg font-bold text-ink-900 dark:text-ink-50">{s.value}</p>
             </div>
           </Card>
@@ -182,7 +182,7 @@ export default function DatasetsPage() {
 
       {/* Grid or List view */}
       {viewMode === 'list' ? (
-        <Card>
+        <Card className="overflow-hidden">
           <DataTable
             data={filteredData}
             columns={columns}
@@ -191,7 +191,7 @@ export default function DatasetsPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {filteredData.map((d, i) => (
             <motion.div
               key={d._id}
@@ -199,31 +199,43 @@ export default function DatasetsPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
             >
-              <Card hover className="group cursor-pointer" >
-                <div className="flex items-start justify-between mb-3" onClick={() => setInfoSidebar(d)}>
-                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-600">
+              <Card hover className="group cursor-pointer flex flex-col h-full">
+                <div className="flex items-start justify-between mb-4" onClick={() => setInfoSidebar(d)}>
+                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-primary-500/20 to-secondary-500/20 flex items-center justify-center text-primary-600 shadow-sm group-hover:scale-110 transition-transform">
                     <Database className="h-6 w-6" />
                   </div>
-                  <Badge variant="success" dot>ready</Badge>
+                  <Badge variant="success" dot className="px-2 py-1">ready</Badge>
                 </div>
-                <h3 className="font-bold text-ink-900 dark:text-ink-50" onClick={() => setInfoSidebar(d)}>{d.name}</h3>
-                <p className="text-xs text-ink-400 mt-0.5">{d._id} · {formatDate(d.createdAt)}</p>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-ink-50 dark:bg-ink-800/60 p-2">
-                    <p className="text-sm font-bold text-ink-900 dark:text-ink-50">{d.rowCount?.toLocaleString() || '-'}</p>
-                    <p className="text-xs text-ink-400">rows</p>
-                  </div>
-                  <div className="rounded-lg bg-ink-50 dark:bg-ink-800/60 p-2">
-                    <p className="text-sm font-bold text-ink-900 dark:text-ink-50">{d.columns?.length || '-'}</p>
-                    <p className="text-xs text-ink-400">cols</p>
-                  </div>
-                  <div className="rounded-lg bg-ink-50 dark:bg-ink-800/60 p-2">
-                    <p className="text-sm font-bold text-ink-900 dark:text-ink-50">{d.qualityScore || 0}%</p>
-                    <p className="text-xs text-ink-400">quality</p>
+
+                <div className="flex-1" onClick={() => setInfoSidebar(d)}>
+                  <h3 className="font-bold text-ink-900 dark:text-ink-50 truncate text-lg tracking-tight" title={d.name}>
+                    {d.name}
+                  </h3>
+                  <p className="text-[10px] sm:text-xs font-mono text-ink-400 mt-1 opacity-70">
+                    {d._id.slice(0, 12)}... · {formatDate(d.createdAt)}
+                  </p>
+
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    <div className="rounded-xl bg-ink-50 dark:bg-ink-800/60 p-2 text-center border border-transparent group-hover:border-ink-200 dark:group-hover:border-ink-700 transition-colors">
+                      <p className="text-sm font-black text-ink-900 dark:text-ink-50 leading-none">{d.rowCount?.toLocaleString() || '-'}</p>
+                      <p className="text-[9px] text-ink-400 uppercase tracking-widest font-bold mt-1.5">rows</p>
+                    </div>
+                    <div className="rounded-xl bg-ink-50 dark:bg-ink-800/60 p-2 text-center border border-transparent group-hover:border-ink-200 dark:group-hover:border-ink-700 transition-colors">
+                      <p className="text-sm font-black text-ink-900 dark:text-ink-50 leading-none">{d.columns?.length || '-'}</p>
+                      <p className="text-[9px] text-ink-400 uppercase tracking-widest font-bold mt-1.5">cols</p>
+                    </div>
+                    <div className="rounded-xl bg-ink-50 dark:bg-ink-800/60 p-2 text-center border border-transparent group-hover:border-ink-200 dark:group-hover:border-ink-700 transition-colors">
+                      <p className={cn("text-sm font-black leading-none", (d.qualityScore || 0) > 80 ? "text-success-600" : "text-ink-900 dark:text-ink-50")}>
+                        {d.qualityScore || 0}%
+                      </p>
+                      <p className="text-[9px] text-ink-400 uppercase tracking-widest font-bold mt-1.5">quality</p>
+                    </div>
                   </div>
                 </div>
-                <div className="mt-4 flex gap-2 opacity-0 group-hover:opacity-100 transition">
-                  <Button size="sm" variant="outline" leftIcon={<Eye className="h-3.5 w-3.5" />} onClick={() => fetchPreview(d)}>Preview</Button>
+
+                <div className="mt-5 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-1 group-hover:translate-y-0">
+                  <Button size="sm" variant="outline" className="flex-1 rounded-xl" leftIcon={<Eye className="h-3.5 w-3.5" />} onClick={() => fetchPreview(d)}>Preview</Button>
+                  <Button size="sm" variant="ghost" className="rounded-xl" onClick={() => setInfoSidebar(d)} aria-label="Details"><FileText className="h-3.5 w-3.5" /></Button>
                 </div>
               </Card>
             </motion.div>

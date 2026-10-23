@@ -150,22 +150,22 @@ export default function VisualizationPage() {
         }
       />
 
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {chartTypes.map((c) => (
           <button
             key={c.id}
             onClick={() => setActiveType(c.id)}
             className={cn(
-              'group relative overflow-hidden rounded-[2rem] border p-6 text-left transition-all duration-300',
+              'group relative overflow-hidden rounded-3xl border p-4 sm:p-6 text-left transition-all duration-300',
               activeType === c.id
                 ? 'border-primary-500 bg-primary-50/50 dark:bg-primary-500/5 shadow-lg'
                 : 'border-ink-100 dark:border-ink-800 hover:border-ink-300 bg-white dark:bg-ink-900',
             )}
           >
-            <div className={cn('h-12 w-12 rounded-2xl flex items-center justify-center mb-4 shadow-sm group-hover:scale-110 transition-transform', activeType === c.id ? 'bg-primary-500 text-white' : 'bg-ink-50 dark:bg-ink-800 text-ink-400')}>
-              <c.icon className="h-6 w-6" />
+            <div className={cn('h-10 w-10 sm:h-12 sm:w-12 rounded-2xl flex items-center justify-center mb-3 sm:mb-4 shadow-sm group-hover:scale-110 transition-transform', activeType === c.id ? 'bg-primary-500 text-white' : 'bg-ink-50 dark:bg-ink-800 text-ink-400')}>
+              <c.icon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <span className={cn('text-sm font-black uppercase tracking-tight', activeType === c.id ? 'text-ink-900 dark:text-ink-50' : 'text-ink-500')}>{c.label}</span>
+            <span className={cn('text-[10px] sm:text-xs md:text-sm font-black uppercase tracking-tight block truncate', activeType === c.id ? 'text-ink-900 dark:text-ink-50' : 'text-ink-500')}>{c.label}</span>
           </button>
         ))}
       </div>

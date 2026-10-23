@@ -4,7 +4,14 @@ from typing import Optional
 from core.dataset import loader, validator
 from utils.file_utils import save_upload
 
+import pandas as pd
+import numpy as np
+
 router = APIRouter()
+
+def _sanitize_df(df: pd.DataFrame):
+    """Replaces NaN/Inf with None for JSON compliance"""
+    return df.replace({np.nan: None, np.inf: None, -np.inf: None})
 
 @router.post("/upload")
 async def upload_dataset(
@@ -30,6 +37,15 @@ async def upload_dataset(
         return {"error": "No file or filePath provided"}, 400
 
     df = loader.load(path)
+
+    correlation = validator.compute_correlation_matrix(df)
+    # Sanitize correlation matrix (which is a dict of dicts)
+    sanitized_corr = {
+        col: {k: (v if not (isinstance(v, float) and (np.isnan(v) or np.isinf(v))) else None)
+              for k, v in row.items()}
+        for col, row in correlation.items()
+    }
+
     return {
         "file_path": path,
         "row_count": len(df),
@@ -38,10 +54,11 @@ async def upload_dataset(
         "duplicates": int(df.duplicated().sum()),
         "outliers": validator.detect_outliers(df),
         "quality_score": validator.compute_data_quality_score(df),
-        "correlation_matrix": validator.compute_correlation_matrix(df),
+        "correlation_matrix": sanitized_corr,
     }
 
 @router.get("/preview")
 async def preview_dataset(file_path: str, rows: int = 20):
     df = loader.load(file_path)
-    return {"columns": list(df.columns), "rows": df.head(rows).to_dict(orient="records")}
+    sanitized_df = _sanitize_df(df.head(rows))
+    return {"columns": list(df.columns), "rows": sanitized_df.to_dict(orient="records")}

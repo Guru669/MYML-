@@ -18,7 +18,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
-  updateUser: (patch: Partial<User>) => Promise<void>;
+  updateUser: (patch: Partial<User>, syncToBackend?: boolean) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -67,12 +67,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persist(null);
   };
 
-  const updateUser = async (patch: Partial<User>) => {
+  const updateUser = async (patch: Partial<User>, syncToBackend = true) => {
     setUser((prev) => {
       const next = prev ? { ...prev, ...patch } : null;
       if (next) localStorage.setItem('myml-user', JSON.stringify(next));
       return next;
     });
+    if (!syncToBackend) return;
     try {
       await api.put('/users/profile', patch);
     } catch (err) {

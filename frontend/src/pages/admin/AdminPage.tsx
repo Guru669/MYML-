@@ -102,25 +102,25 @@ export default function AdminPage() {
       />
 
       {/* Overview cards */}
-      <div className="grid gap-4 sm:grid-cols-4 mb-6">
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-6">
         {[
           { label: 'Users', value: users.length, icon: Users, color: 'primary' },
           { label: 'Datasets', value: datasets.length, icon: Database, color: 'secondary' },
           { label: 'Models', value: models.length, icon: Boxes, color: 'accent' },
           { label: 'Reports', value: reports.length, icon: FileText, color: 'success' },
         ].map((s) => (
-          <Card key={s.label} className="flex items-center gap-3">
-            <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center',
+          <Card key={s.label} className="flex items-center gap-3 p-4">
+            <div className={cn('h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center shrink-0',
               s.color === 'primary' && 'bg-primary-100 text-primary-600 dark:bg-primary-500/20',
               s.color === 'secondary' && 'bg-secondary-100 text-secondary-600 dark:bg-secondary-500/20',
               s.color === 'accent' && 'bg-accent-100 text-accent-600 dark:bg-accent-500/20',
               s.color === 'success' && 'bg-success-100 text-success-600 dark:bg-success-500/20',
             )}>
-              <s.icon className="h-5 w-5" />
+              <s.icon className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <p className="text-xs text-ink-400">{s.label}</p>
-              <p className="text-lg font-bold text-ink-900 dark:text-ink-50">{s.value}</p>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs text-ink-400 truncate">{s.label}</p>
+              <p className="text-sm sm:text-lg font-bold text-ink-900 dark:text-ink-50">{s.value}</p>
             </div>
           </Card>
         ))}

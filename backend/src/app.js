@@ -11,6 +11,7 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 app.use(express.json());
+app.use('/uploads', express.static('uploads'));
 
 // Public — no auth
 app.use('/api/public', require('./routes/public/landingRoutes'));
@@ -20,6 +21,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/internal', require('./routes/internalRoutes'));
 
 // Authenticated — everything below requires a valid JWT
+app.use('/api/users', requireAuth, require('./routes/userRoutes'));
 app.use('/api/dashboard', requireAuth, require('./routes/dashboardRoutes'));
 app.use('/api/projects', requireAuth, require('./routes/projectRoutes'));
 app.use('/api/datasets', requireAuth, require('./routes/datasetRoutes'));

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, type ChangeEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { type ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
@@ -37,6 +37,10 @@ export default function PredictionPage() {
   const [result, setResult] = useState<{ output: string; confidence?: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
+  const [batchFile, setBatchFile] = useState<File | null>(null);
+  const [batchPredictions, setBatchPredictions] = useState<unknown[]>([]);
+  const [batchLoading, setBatchLoading] = useState(false);
+  const batchFileRef = useRef<HTMLInputElement>(null);
 
   const fetchModels = async () => {
     try {
@@ -103,6 +107,65 @@ export default function PredictionPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleBatchFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['csv', 'json'].includes(extension || '')) {
+      toast.error('Choose a CSV or JSON file');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      toast.error('File must be 100MB or smaller');
+      event.target.value = '';
+      return;
+    }
+    setBatchFile(file);
+    setBatchPredictions([]);
+  };
+
+  const predictBatch = async () => {
+    if (!modelId) return toast.error('Select a model first');
+    if (!batchFile) return toast.error('Choose a CSV or JSON file first');
+
+    setBatchLoading(true);
+    try {
+      const upload = new FormData();
+      upload.append('file', batchFile);
+      upload.append('projectId', 'all');
+      const { data: dataset } = await api.post('/datasets/upload', upload);
+      if (!dataset.filePath) throw new Error('Uploaded dataset has no file path');
+
+      const { data } = await api.post('/prediction/batch', {
+        projectId: dataset.projectId,
+        modelId,
+        filePath: dataset.filePath,
+      });
+      const predictions = data.outputData?.predictions;
+      if (!Array.isArray(predictions)) throw new Error('The prediction service returned an invalid result');
+
+      setBatchPredictions(predictions);
+      await fetchHistory();
+      toast.success(`Generated ${predictions.length} predictions`);
+    } catch (err) {
+      console.error('Batch prediction failed', err);
+      toast.error(err instanceof Error ? err.message : 'Batch prediction failed');
+    } finally {
+      setBatchLoading(false);
+    }
+  };
+
+  const downloadBatchPredictions = () => {
+    const blob = new Blob([JSON.stringify(batchPredictions, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'predictions.json';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const historyColumns: ColumnDef<PredictionHistory>[] = [
@@ -267,13 +330,24 @@ export default function PredictionPage() {
           <motion.div key="batch" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
             <Card className="max-w-3xl mx-auto">
               <h3 className="font-bold text-ink-900 dark:text-ink-50 mb-4 text-center">Batch Processing Engine</h3>
-              <div className="rounded-[2.5rem] border-2 border-dashed border-ink-200 dark:border-ink-800 p-16 text-center hover:border-primary-500 transition-all cursor-pointer group bg-ink-50/50 dark:bg-ink-900/20" onClick={() => toast.success('Batch file uploaded')}>
+              <input
+                ref={batchFileRef}
+                type="file"
+                accept=".csv,.json"
+                className="hidden"
+                onChange={handleBatchFileChange}
+              />
+              <button
+                type="button"
+                className="w-full rounded-[2.5rem] border-2 border-dashed border-ink-200 dark:border-ink-800 p-16 text-center hover:border-primary-500 transition-all cursor-pointer group bg-ink-50/50 dark:bg-ink-900/20"
+                onClick={() => batchFileRef.current?.click()}
+              >
                 <div className="mx-auto h-20 w-20 rounded-3xl bg-white dark:bg-ink-900 flex items-center justify-center text-ink-300 group-hover:text-primary-600 group-hover:scale-110 transition-all shadow-sm mb-4">
                   <Upload className="h-10 w-10" />
                 </div>
-                <p className="font-bold text-xl">Drop CSV or JSON Data</p>
-                <p className="text-sm text-ink-500 mt-2">Maximum 100MB per file · Automatic schema alignment</p>
-              </div>
+                <p className="font-bold text-xl">{batchFile?.name || 'Choose CSV or JSON data'}</p>
+                <p className="text-sm text-ink-500 mt-2">Maximum 100MB per file</p>
+              </button>
               <div className="mt-8 flex flex-col sm:flex-row sm:items-end gap-4">
                 <div className="flex-1">
                   <Select
@@ -283,8 +357,26 @@ export default function PredictionPage() {
                     onChange={(e) => setModelId(e.target.value)}
                   />
                 </div>
-                <Button className="py-2.5" leftIcon={<Play className="h-4 w-4" />} onClick={() => toast.error('Batch processing endpoint pending')}>Initialize Batch Kernel</Button>
+                <Button
+                  className="py-2.5"
+                  leftIcon={batchLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                  disabled={batchLoading || !batchFile}
+                  onClick={predictBatch}
+                >
+                  {batchLoading ? 'Processing...' : 'Run Batch Prediction'}
+                </Button>
               </div>
+              {batchPredictions.length > 0 && (
+                <div className="mt-6 rounded-2xl bg-ink-50 dark:bg-ink-900/50 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold">{batchPredictions.length} predictions generated</p>
+                    <Button size="sm" variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={downloadBatchPredictions}>
+                      Download JSON
+                    </Button>
+                  </div>
+                  <pre className="mt-3 max-h-48 overflow-auto text-xs">{JSON.stringify(batchPredictions.slice(0, 10), null, 2)}</pre>
+                </div>
+              )}
             </Card>
           </motion.div>
         )}

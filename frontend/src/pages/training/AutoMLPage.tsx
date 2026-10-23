@@ -63,11 +63,11 @@ export default function AutoMLPage() {
         config: { targetColumn }
       });
 
-      if (res.data.leaderboard) {
+      if (res.data.leaderboard && res.data.leaderboard.length > 0) {
         setLeaderboard(res.data.leaderboard);
         toast.success('AutoML search complete!');
       } else {
-        throw new Error('Invalid response from kernel');
+        toast.error('No models could be trained on this dataset configuration');
       }
     } catch (err: any) {
       console.error(err);

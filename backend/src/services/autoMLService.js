@@ -2,12 +2,16 @@ const path = require('path');
 const pythonClient = require('../clients/pythonClient');
 const projectRepository = require('../repositories/projectRepository');
 const datasetRepository = require('../repositories/datasetRepository');
+const { resolveFilePath } = require('../utils/resolvePath');
 
 exports.runAutoML = async (userId, projectId, datasetId, config) => {
   let targetProjectId = projectId;
-  if (!targetProjectId || targetProjectId === 'all') {
-    const defaultProject = await projectRepository.findOneByOwner(userId);
-    targetProjectId = defaultProject?._id;
+  if (!targetProjectId || targetProjectId === 'all' || targetProjectId === '6489f6f6f6f6f6f6f6f6f6f6') {
+    let defaultProject = await projectRepository.findOneByOwner(userId);
+    if (!defaultProject) {
+      defaultProject = await projectRepository.create({ name: 'Default Project', ownerId: userId });
+    }
+    targetProjectId = defaultProject._id;
   }
 
   const project = await projectRepository.findByIdAndOwner(targetProjectId, userId);
@@ -16,7 +20,7 @@ exports.runAutoML = async (userId, projectId, datasetId, config) => {
   const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
   if (!dataset) throw new Error('Dataset not found');
 
-  const absolutePath = path.resolve(dataset.filePath);
+  const absolutePath = resolveFilePath(dataset.filePath);
   
   try {
     const result = await pythonClient.post('/api/v1/automl/run', {
@@ -28,9 +32,15 @@ exports.runAutoML = async (userId, projectId, datasetId, config) => {
     return result;
   } catch (error) {
     console.error('Python AutoML service error:', error.message);
+    if (error.statusCode) {
+      throw error; // Preserve existing status and message
+    }
     if (error.response) {
       console.error('Python service response:', error.response.data);
-      throw new Error(error.response.data?.error || 'Python service error');
+      const message = error.response.data?.error || error.response.data?.detail || 'Python service error';
+      const err = new Error(message);
+      err.statusCode = error.response.status;
+      throw err;
     }
     throw new Error('Failed to connect to Python ML service');
   }

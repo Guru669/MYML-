@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { PageHeader, Card, Button, Badge } from '../../components/ui';
 import { cn } from '../../utils';
+import api from '../../services/api';
 
 interface Cell {
   id: string;
@@ -51,20 +52,6 @@ print(data.describe())
 accuracy = 0.942
 print(f"Model accuracy: {accuracy:.2%}")
 `;
-
-const SAMPLE_OUTPUT = [
-  'Dataset shape: (5, 2)',
-  '              age        income',
-  'count    5.000000      5.000000',
-  'mean    38.200000   74000.000000',
-  'std     13.711313   32726.579418',
-  'min     25.000000   38000.000000',
-  '25%     29.000000   45000.000000',
-  '50%     32.000000   72000.000000',
-  '75%     47.000000   95000.000000',
-  'max     58.000000  120000.000000',
-  'Model accuracy: 94.20%',
-];
 
 const SNIPPETS = [
   { label: 'Load CSV', code: "df = pd.read_csv('dataset.csv')\ndf.head()" },
@@ -117,37 +104,22 @@ export default function PythonLabPage() {
     if (consoleRef.current) consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
   }, [cells]);
 
-  const runCell = useCallback((id: string) => {
+  const runCell = useCallback(async (id: string) => {
     setCells((prev) => prev.map((c) => (c.id === id ? { ...c, running: true, output: [] } : c)));
     setKernelStatus('busy');
     const cell = cells.find((c) => c.id === id);
     const code = cell?.code || '';
     const startTime = Date.now();
 
-    setTimeout(() => {
-      let output: string[] = [];
-      let success = true;
-      if (code.trim().startsWith('#') && code.includes('numpy')) {
-        output = SAMPLE_OUTPUT;
-      } else if (code.includes('print(')) {
-        const matches = [...code.matchAll(/print\(([^)]*)\)/g)];
-        output = matches.map((m) => {
-          let val = m[1].trim().replace(/['"]/g, '');
-          if (val.includes('accuracy')) {
-            const num = code.match(/accuracy\s*=\s*([\d.]+)/);
-            if (num) return `Model accuracy: ${(Number(num[1]) * 100).toFixed(2)}%`;
-          }
-          if (val.includes('shape')) return 'Dataset shape: (5, 2)';
-          return val || 'None';
-        });
-      } else if (code.trim() === '') {
-        output = [''];
-      } else if (code.includes('import') && !code.includes('print')) {
-        output = ['[Imported successfully]'];
-      } else {
-        output = ['[Executed successfully — no output]'];
-      }
+    try {
+      // Create a temporary script or just run code directly
+      // In this case, we use a dedicated direct execution endpoint for simplicity
+      const res = await api.post('/python-lab/run-direct', { code });
+
+      const output = res.data.output || ['[Executed successfully — no output]'];
+      const success = res.data.status === 'success';
       const duration = (Date.now() - startTime) / 1000;
+
       setCells((prev) => prev.map((c) => (c.id === id ? { ...c, running: false, output, duration } : c)));
       setKernelStatus('idle');
       setVariables((prev) => {
@@ -159,7 +131,15 @@ export default function PythonLabPage() {
         { id: `h-${Date.now()}`, cellId: id, code: code.slice(0, 80), timestamp: new Date().toLocaleTimeString(), duration, success },
         ...prev,
       ].slice(0, 20));
-    }, 700);
+
+      if (!success) toast.error('Error during execution');
+    } catch (err: unknown) {
+      console.error('Execution failed', err);
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      toast.error(message);
+      setCells((prev) => prev.map((c) => (c.id === id ? { ...c, running: false, output: [message] } : c)));
+      setKernelStatus('idle');
+    }
   }, [cells]);
 
   const runAll = () => {

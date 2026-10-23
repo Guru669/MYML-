@@ -23,7 +23,7 @@ export const NAV_ITEMS = [
   { label: 'Preprocessing', path: '/app/preprocessing', icon: 'Wand2' },
   { label: 'Training', path: '/app/training', icon: 'BrainCircuit' },
   { label: 'Python Lab', path: '/app/python-lab', icon: 'Terminal' },
-  { label: 'Evaluation', path: '/app/evaluation', icon: 'Target' },
+  { label: 'Evaluation & Audit', path: '/app/evaluation', icon: 'Target' },
   { label: 'AutoML', path: '/app/automl', icon: 'Sparkles' },
   { label: 'Prediction', path: '/app/prediction', icon: 'Lightbulb' },
   { label: 'Visualization', path: '/app/visualization', icon: 'BarChart3' },

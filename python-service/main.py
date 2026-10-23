@@ -1,13 +1,16 @@
 import sys
 import os
 
-# Force isolation by using a local packages directory
-local_packages = os.path.join(os.path.dirname(__file__), "local_packages")
-if os.path.exists(local_packages):
-    # Insert at the beginning to override any other paths
-    sys.path.insert(0, local_packages)
+# Absolute path to local_packages
+current_dir = os.path.dirname(os.path.abspath(__file__))
+local_packages = os.path.join(current_dir, "local_packages")
 
-# Strip out problematic global paths that cause version conflicts
+if os.path.exists(local_packages):
+    # Just insert at the top, don't wipe sys.path
+    if local_packages not in sys.path:
+        sys.path.insert(0, local_packages)
+
+# Only remove specific problematic paths that cause version conflicts
 sys.path = [p for p in sys.path if "E:\\PythonPackages" not in p and "hermes-agent" not in p]
 
 from fastapi import FastAPI, Request
@@ -17,7 +20,7 @@ from api.routes import (
     dataset_routes, preprocessing_routes, training_routes,
     evaluation_routes, prediction_routes, automl_routes,
     visualization_routes, report_routes, assistant_routes,
-    deployment_routes
+    deployment_routes, lab_routes
 )
 
 app = FastAPI(title="MyML Studio ML Service")
@@ -53,6 +56,7 @@ app.include_router(visualization_routes.router, prefix="/api/v1/visualization", 
 app.include_router(report_routes.router, prefix="/api/v1/report", tags=["report"])
 app.include_router(assistant_routes.router, prefix="/api/v1/assistant", tags=["assistant"])
 app.include_router(deployment_routes.router, prefix="/api/v1/model", tags=["deployment"])
+app.include_router(lab_routes.router, prefix="/api/v1/lab", tags=["lab"])
 
 @app.get("/health")
 def health():

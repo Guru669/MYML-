@@ -1,10 +1,17 @@
 import logging
+import os
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("ml-service")
+# Create a log file in the project root for easy viewing
+log_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../service.log"))
 
-def info(message: str):
-    logger.info(message)
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler(log_path),
+        logging.StreamHandler()
+    ]
+)
 
-def error(message: str):
-    logger.error(message)
+def get_logger(name):
+    return logging.getLogger(name)

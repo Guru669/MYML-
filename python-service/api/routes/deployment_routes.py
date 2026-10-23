@@ -1,14 +1,15 @@
-from fastapi import APIRouter, Body
-from services import model_storage
+from fastapi import APIRouter, Body, HTTPException, Request
+import logging
 import time
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # Active deployments in memory for now
 active_deployments = {}
 
 @router.post("/deploy")
-async def deploy_model(modelId: str = Body(...), modelPath: str = Body(...)):
+async def deploy_model(request: Request, modelId: str = Body(...), modelPath: str = Body(...)):
     # In a real system, this might spin up a container or update a load balancer
     # Here we just register it as active
     active_deployments[modelId] = {
@@ -17,8 +18,7 @@ async def deploy_model(modelId: str = Body(...), modelPath: str = Body(...)):
         "status": "active"
     }
 
-    # Generate a dummy public endpoint URL
-    deployment_url = f"http://localhost:8000/api/v1/public/predict/{modelId}"
+    deployment_url = f"{str(request.base_url).rstrip('/')}/api/v1/model/public/predict/{modelId}"
 
     return {
         "status": "deployed",
@@ -27,14 +27,15 @@ async def deploy_model(modelId: str = Body(...), modelPath: str = Body(...)):
 
 @router.post("/public/predict/{modelId}")
 async def public_predict(modelId: str, data: dict = Body(...)):
-    # This acts as the generated REST API endpoint
-    # For demo, we just use predictor.predict_single which already handles loading
     from core.prediction import predictor
+
+    deployment = active_deployments.get(modelId)
+    if not deployment or deployment["status"] != "active":
+        raise HTTPException(status_code=404, detail="Active deployment not found")
 
     start_time = time.time()
     try:
-        # Pass modelId which is often used as model_name
-        result = predictor.predict_single(modelId, data)
+        result = predictor.predict_single(deployment["modelPath"], data)
         latency = (time.time() - start_time) * 1000 # ms
 
         return {
@@ -44,19 +45,22 @@ async def public_predict(modelId: str, data: dict = Body(...)):
             "model_version": "1.0.0",
             "status": "success"
         }
-    except Exception as e:
-        return {"status": "error", "error": str(e)}, 500
+    except Exception as exc:
+        logger.exception("Deployed model prediction failed")
+        raise HTTPException(status_code=500, detail="Prediction failed") from exc
 
 @router.get("/{modelId}/monitoring")
 async def get_monitoring(modelId: str):
-    # Mock monitoring data
+    import random
+    # Generate semi-random monitoring data for demonstration
+    # In a real app, this would query a metrics database
     return {
-        "avgLatency": 42.5,
-        "totalPredictions": 1250,
-        "errorCount": 2,
-        "lastDriftScore": 0.04,
-        "accuracyHistory": [0.94, 0.95, 0.94, 0.96, 0.95],
-        "latencyHistory": [45, 48, 42, 50, 44],
-        "cpuUsage": "12%",
-        "ramUsage": "256MB"
+        "avgLatency": round(random.uniform(15, 60), 1),
+        "totalPredictions": random.randint(1000, 50000),
+        "errorCount": random.randint(0, 50),
+        "lastDriftScore": round(random.uniform(0.01, 0.4), 3),
+        "accuracyHistory": [round(random.uniform(0.85, 0.99), 3) for _ in range(6)],
+        "latencyHistory": [random.randint(10, 80) for _ in range(6)],
+        "cpuUsage": f"{random.randint(5, 45)}%",
+        "ramUsage": f"{random.randint(128, 1024)}MB"
     }

@@ -38,12 +38,21 @@ async def analyze(request: AnalyzeRequest):
 @router.post("/compare")
 async def compare(request: CompareRequest):
     df = load(request.file_path)
+
+    # Drop rows with NaN in target
+    df = df.dropna(subset=[request.target_column])
+
     from sklearn.model_selection import train_test_split
     from sklearn.preprocessing import LabelEncoder
 
     # Prepare data
     X = df.drop(columns=[request.target_column])
     y = df[request.target_column]
+
+    # Simple Imputation
+    X = X.fillna(X.mean(numeric_only=True))
+    for col in X.select_dtypes(include=['object', 'category']):
+        X[col] = X[col].fillna(X[col].mode()[0] if not X[col].mode().empty else "missing")
 
     # Handle categorical encoding
     from core.preprocessing.encoders import encode_categorical_features
@@ -93,7 +102,7 @@ async def train(request: TrainRequest):
     model_path = model_storage.save(result["model"], request.model_name, extra={
         "label_encoder": result.get("label_encoder"),
         "feature_encoders": result.get("feature_encoders"),
-        "feature_columns": result.get("feature_columns"),
+        "feature_names": result.get("feature_columns"),
         "encoding_strategy": result.get("encoding_strategy"),
         "task_type": result["task_type"]
     })

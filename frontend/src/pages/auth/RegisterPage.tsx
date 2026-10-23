@@ -34,6 +34,7 @@ export default function RegisterPage() {
     resolver: zodResolver(schema),
     defaultValues: { name: '', email: '', password: '', terms: false },
   });
+  const passwordRegistration = register('password');
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -76,8 +77,11 @@ export default function RegisterPage() {
               </button>
             }
             error={errors.password?.message}
-            {...register('password')}
-            onChange={(e) => { setPwd(e.target.value); }}
+            {...passwordRegistration}
+            onChange={(e) => {
+              passwordRegistration.onChange(e);
+              setPwd(e.target.value);
+            }}
           />
           <div className="mt-2 flex flex-wrap gap-3">
             {pwdChecks.map((c) => {

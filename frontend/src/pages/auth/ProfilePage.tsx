@@ -1,18 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { User, Mail, Camera, Shield, Bell, Globe, Save, Building } from 'lucide-react';
+import { User, Mail, Camera, Shield, Bell, Globe, Save, Loader2, Building } from 'lucide-react';
 import { PageHeader, Input, Button, Card, Badge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuth();
   const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [organization, setOrganization] = useState(user?.organization || 'MyML Studio');
   const [bio, setBio] = useState(user?.bio || 'Machine Learning Engineer & Data Enthusiast');
   const [saving, setSaving] = useState(false);
+  const [avatar, setAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -23,10 +28,35 @@ export default function ProfilePage() {
     }
   }, [user]);
 
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image must be less than 2MB');
+      return;
+    }
+    setAvatar(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
   const onSave = async () => {
     try {
       setSaving(true);
-      await updateUser({ name, email, organization, bio });
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('email', email);
+      formData.append('organization', organization);
+      formData.append('bio', bio);
+      if (avatar) formData.append('avatar', avatar);
+
+      const { data: updatedUser } = await api.put('/users/profile', formData);
+      await updateUser({
+        name: updatedUser.name,
+        email: updatedUser.email,
+        organization: updatedUser.organization,
+        bio: updatedUser.bio,
+        avatar: updatedUser.avatar || null,
+      }, false);
       toast.success('Profile updated successfully');
     } catch {
       toast.error('Failed to update profile');
@@ -35,26 +65,48 @@ export default function ProfilePage() {
     }
   };
 
+  const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+  const displayAvatar = avatarPreview || (user?.avatar?.startsWith('http') ? user.avatar : user?.avatar ? `${apiBase}${user.avatar}` : null);
+
   return (
     <div>
       <PageHeader
         title="Profile"
         description="Manage your personal information and preferences."
         breadcrumbs={[{ label: 'Settings', path: '/app/settings' }, { label: 'Profile' }]}
-        actions={<Button leftIcon={<Save className="h-4 w-4" />} onClick={onSave} loading={saving}>Save changes</Button>}
+        actions={
+          <Button
+            leftIcon={saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            onClick={onSave}
+            disabled={saving}
+          >
+            {saving ? 'Saving...' : 'Save changes'}
+          </Button>
+        }
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <div className="flex flex-col items-center text-center">
             <div className="relative">
-              {user?.avatar ? (
-                <img src={user.avatar} alt={user.name} className="h-24 w-24 rounded-2xl object-cover" />
+              {displayAvatar ? (
+                <img src={displayAvatar} alt={user?.name} className="h-24 w-24 rounded-2xl object-cover border-4 border-white dark:border-ink-800 shadow-xl" />
               ) : (
                 <div className="h-24 w-24 rounded-2xl gradient-bg flex items-center justify-center text-white text-2xl font-bold">
                   {name ? name[0]?.toUpperCase() : 'U'}
                 </div>
               )}
-              <button className="absolute -bottom-2 -right-2 rounded-xl bg-primary-600 p-2 text-white shadow-glow hover:bg-primary-700 transition" aria-label="Change photo">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept="image/*"
+                className="hidden"
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute -bottom-2 -right-2 rounded-xl bg-primary-600 p-2 text-white shadow-glow hover:bg-primary-700 transition"
+                aria-label="Change photo"
+              >
                 <Camera className="h-4 w-4" />
               </button>
             </div>
@@ -88,7 +140,13 @@ export default function ProfilePage() {
           </div>
           <div className="mt-6 flex justify-end gap-3">
             <Button variant="outline" onClick={() => navigate('/app/settings')}>Cancel</Button>
-            <Button leftIcon={<Save className="h-4 w-4" />} onClick={onSave} loading={saving}>Save changes</Button>
+            <Button
+              leftIcon={saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              onClick={onSave}
+              disabled={saving}
+            >
+              {saving ? 'Saving...' : 'Save changes'}
+            </Button>
           </div>
         </Card>
       </div>

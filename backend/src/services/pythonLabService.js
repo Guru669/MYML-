@@ -28,6 +28,10 @@ exports.runScript = async (userId, scriptId) => {
   return result;
 };
 
+exports.runDirect = async (code) => {
+  return pythonClient.post('/api/v1/lab/execute', { code });
+};
+
 exports.listScripts = async (userId, projectId) => {
   return pythonLabRepository.findByProject(projectId);
 };

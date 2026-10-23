@@ -152,7 +152,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
               <Star className="h-3 w-3" /> Favorites
             </p>
             {favItems.map((item) => (
-              <NavItem key={item.path} item={item} collapsed={collapsed} onClose={onClose} isFav onToggleFav={() => toggleFav(item.path)} />
+              <NavItem key={`fav-${item.label}-${item.path}`} item={item} collapsed={collapsed} onClose={onClose} isFav onToggleFav={() => toggleFav(item.path)} />
             ))}
           </div>
         )}
@@ -164,7 +164,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
               <Clock className="h-3 w-3" /> Recent
             </p>
             {recentItems.map((item) => (
-              <NavItem key={item.path} item={item} collapsed={collapsed} onClose={onClose} isFav={favorites.includes(item.path)} onToggleFav={() => toggleFav(item.path)} />
+              <NavItem key={`recent-${item.label}-${item.path}`} item={item} collapsed={collapsed} onClose={onClose} isFav={favorites.includes(item.path)} onToggleFav={() => toggleFav(item.path)} />
             ))}
           </div>
         )}
@@ -173,7 +173,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
         {(!collapsed || search) && !search && <p className="px-3 py-1.5 text-[10px] font-semibold text-ink-400 uppercase tracking-wide">Menu</p>}
         {filtered.map((item) => (
           <NavItem
-            key={item.path}
+            key={`menu-${item.label}-${item.path}`}
             item={item}
             collapsed={collapsed}
             onClose={onClose}

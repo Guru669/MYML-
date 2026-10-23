@@ -86,7 +86,7 @@ export default function DashboardPage() {
       />
 
       {/* Stat cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s: any, i: number) => {
           const Icon = (Icons as any)[s.icon] || Icons.Circle;
           const up = s.trend === 'up';
@@ -97,13 +97,13 @@ export default function DashboardPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: i * 0.08 }}
             >
-              <Card hover>
+              <Card hover className="h-full">
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-sm text-ink-500 dark:text-ink-400">{s.label}</p>
-                    <p className="mt-2 text-3xl font-bold text-ink-900 dark:text-ink-50">{s.value}</p>
+                    <p className="mt-2 text-2xl sm:text-3xl font-bold text-ink-900 dark:text-ink-50">{s.value}</p>
                   </div>
-                  <div className={cn('h-11 w-11 rounded-2xl bg-gradient-to-br flex items-center justify-center', colorMap[s.color])}>
+                  <div className={cn('h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-br flex items-center justify-center shrink-0', colorMap[s.color])}>
                     <Icon className="h-5 w-5" />
                   </div>
                 </div>
@@ -121,7 +121,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick actions */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         {quickActions.map((a, i) => {
           const Icon = (Icons as any)[a.icon] || Icons.Circle;
           return (
@@ -132,13 +132,13 @@ export default function DashboardPage() {
               transition={{ duration: 0.4, delay: 0.2 + i * 0.06 }}
               whileHover={{ y: -4 }}
               onClick={() => navigate(a.path)}
-              className="glass-card p-5 text-left group hover:shadow-glow transition-shadow"
+              className="glass-card p-4 sm:p-5 text-left group hover:shadow-glow transition-shadow"
             >
-              <div className={cn('h-10 w-10 rounded-xl bg-gradient-to-br flex items-center justify-center mb-3', colorMap[a.color])}>
+              <div className={cn('h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-br flex items-center justify-center mb-3', colorMap[a.color])}>
                 <Icon className="h-5 w-5" />
               </div>
-              <p className="font-semibold text-ink-900 dark:text-ink-50">{a.label}</p>
-              <span className="mt-1 inline-flex items-center gap-1 text-xs text-ink-400 group-hover:text-primary-600 transition">
+              <p className="font-semibold text-sm sm:text-base text-ink-900 dark:text-ink-50">{a.label}</p>
+              <span className="mt-1 hidden sm:inline-flex items-center gap-1 text-xs text-ink-400 group-hover:text-primary-600 transition">
                 Open <ArrowRight className="h-3 w-3" />
               </span>
             </motion.button>
@@ -146,7 +146,7 @@ export default function DashboardPage() {
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-4">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-4">
         <Card className="lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">

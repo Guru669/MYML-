@@ -1,35 +1,31 @@
 # core/automl/model_selector.py
 import time
 import numpy as np
-from sklearn.model_selection import cross_val_score
+import pandas as pd
+from sklearn.model_selection import cross_val_score, KFold
 from core.training.classification_models import MODELS as CLASSIFICATION_MODELS
 
 def run_automl(X_train, y_train):
     leaderboard = []
     n_samples = len(y_train)
+
+    # Use KFold instead of StratifiedKFold to avoid errors on small/imbalanced sets
     # Adjust CV folds based on sample size
     cv_folds = min(5, n_samples) if n_samples >= 2 else 2
-    
+    cv_strategy = KFold(n_splits=cv_folds, shuffle=True, random_state=42)
+
     for idx, (name, builder) in enumerate(CLASSIFICATION_MODELS.items()):
         try:
             start_time = time.time()
             model = builder({})
             
-            if n_samples < cv_folds:
-                # For very small datasets, use simple train/test split instead of CV
-                from sklearn.model_selection import train_test_split
-                if n_samples >= 2:
-                    X_tr, X_val, y_tr, y_val = train_test_split(X_train, y_train, test_size=0.3, random_state=42)
-                    model.fit(X_tr, y_tr)
-                    score = model.score(X_val, y_val)
-                    scores = np.array([score])
-                else:
-                    # Too few samples, use training score
-                    model.fit(X_train, y_train)
-                    score = model.score(X_train, y_train)
-                    scores = np.array([score])
+            if n_samples < 10: # Threshold for very small data
+                # For very small datasets, use simple fit/score instead of CV
+                model.fit(X_train, y_train)
+                score = model.score(X_train, y_train)
+                scores = np.array([score])
             else:
-                scores = cross_val_score(model, X_train, y_train, cv=cv_folds, scoring="accuracy")
+                scores = cross_val_score(model, X_train, y_train, cv=cv_strategy, scoring="accuracy")
             
             training_time = time.time() - start_time
             

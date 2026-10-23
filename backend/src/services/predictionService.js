@@ -39,7 +39,7 @@ exports.predictBatch = async (userId, projectId, modelId, filePath) => {
     ownerId: userId,
     modelId,
     inputData: { filePath },
-    outputData: { resultFilePath: result.filePath },
+    outputData: { predictions: result.predictions },
     type: 'batch'
   });
 };

@@ -15,6 +15,14 @@ exports.run = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+exports.runDirect = async (req, res, next) => {
+  try {
+    const { code } = req.body;
+    const result = await pythonLabService.runDirect(code);
+    res.status(200).json(result);
+  } catch (err) { next(err); }
+};
+
 exports.list = async (req, res, next) => {
   try {
     const scripts = await pythonLabService.listScripts(req.user._id, req.params.projectId);

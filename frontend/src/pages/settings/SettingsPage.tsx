@@ -16,7 +16,7 @@ const sections = [
 ];
 
 export default function SettingsPage() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accentColor, setAccentColor, fontSize, setFontSize } = useTheme();
   const { user, updateUser } = useAuth();
   const [active, setActive] = useState('profile');
   const [name, setName] = useState(user?.name || '');
@@ -129,19 +129,25 @@ export default function SettingsPage() {
                   { id: 'light', label: 'Light', icon: Sun },
                   { id: 'dark', label: 'Dark', icon: Moon },
                   { id: 'system', label: 'System', icon: Monitor },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => m.id !== 'system' && setTheme(m.id as any)}
-                    className={cn(
-                      'rounded-2xl border-2 p-5 text-center transition',
-                      (m.id === theme || (m.id === 'system' && false)) ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10' : 'border-ink-200 dark:border-ink-700 hover:border-ink-300',
-                    )}
-                  >
-                    <m.icon className={cn('h-6 w-6 mx-auto mb-2', (m.id === theme) ? 'text-primary-600' : 'text-ink-400')} />
-                    <p className="text-sm font-medium">{m.label}</p>
-                  </button>
-                ))}
+                ].map((m) => {
+                  const isSelected = theme === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => {
+                        setTheme(m.id as any);
+                        toast.success(`Theme set to ${m.label}`);
+                      }}
+                      className={cn(
+                        'rounded-2xl border-2 p-5 text-center transition',
+                        isSelected ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10' : 'border-ink-200 dark:border-ink-700 hover:border-ink-300',
+                      )}
+                    >
+                      <m.icon className={cn('h-6 w-6 mx-auto mb-2', isSelected ? 'text-primary-600' : 'text-ink-400')} />
+                      <p className="text-sm font-medium text-ink-900 dark:text-ink-50">{m.label}</p>
+                    </button>
+                  );
+                })}
               </div>
               <div className="mt-6 flex items-center justify-between rounded-xl bg-ink-50 dark:bg-ink-800/60 p-4">
                 <div>
@@ -165,35 +171,56 @@ export default function SettingsPage() {
                     { name: 'Orange', value: '#ea580c' },
                     { name: 'Rose', value: '#e11d48' },
                     { name: 'Amber', value: '#d97706' },
-                  ].map((c) => (
-                    <button
-                      key={c.value}
-                      onClick={() => toast.success(`Accent color set to ${c.name}`)}
-                      className="group relative h-12 w-12 rounded-2xl transition hover:scale-110"
-                      style={{ backgroundColor: c.value }}
-                      aria-label={c.name}
-                    >
-                      <Check className="absolute inset-0 m-auto h-5 w-5 text-white opacity-0 group-hover:opacity-100" />
-                    </button>
-                  ))}
+                  ].map((c) => {
+                    const isSelected = accentColor === c.name;
+                    return (
+                      <button
+                        key={c.value}
+                        onClick={() => {
+                          setAccentColor(c.name as any);
+                          toast.success(`Accent color changed to ${c.name}`);
+                        }}
+                        className={cn(
+                          'group relative h-12 w-12 rounded-2xl transition hover:scale-110 flex items-center justify-center',
+                          isSelected && 'ring-4 ring-offset-2 ring-primary-500 dark:ring-offset-ink-900'
+                        )}
+                        style={{ backgroundColor: c.value }}
+                        aria-label={c.name}
+                      >
+                        <Check className={cn('h-5 w-5 text-white transition-opacity', isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')} />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div className="mt-6">
                 <h4 className="font-semibold text-ink-900 dark:text-ink-50 mb-3">Font Size</h4>
                 <div className="grid grid-cols-3 gap-3">
-                  {['Compact', 'Default', 'Large'].map((f, i) => (
-                    <button
-                      key={f}
-                      onClick={() => toast.success(`Font size: ${f}`)}
-                      className={cn(
-                        'rounded-xl border-2 p-3 text-center transition',
-                        i === 1 ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10' : 'border-ink-200 dark:border-ink-700 hover:border-ink-300',
-                      )}
-                    >
-                      <p className={cn('font-medium', i === 0 && 'text-xs', i === 1 && 'text-sm', i === 2 && 'text-base')}>{f}</p>
-                    </button>
-                  ))}
+                  {[
+                    { id: 'Compact', label: 'Compact' },
+                    { id: 'Default', label: 'Default' },
+                    { id: 'Large', label: 'Large' },
+                  ].map((f) => {
+                    const isSelected = fontSize === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        onClick={() => {
+                          setFontSize(f.id as any);
+                          toast.success(`Font size set to ${f.label}`);
+                        }}
+                        className={cn(
+                          'rounded-xl border-2 p-3 text-center transition',
+                          isSelected ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10' : 'border-ink-200 dark:border-ink-700 hover:border-ink-300',
+                        )}
+                      >
+                        <p className={cn('font-medium text-ink-900 dark:text-ink-50', f.id === 'Compact' && 'text-xs', f.id === 'Default' && 'text-sm', f.id === 'Large' && 'text-base')}>
+                          {f.label}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </Card>

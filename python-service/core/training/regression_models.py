@@ -8,6 +8,12 @@ from sklearn.preprocessing import PolynomialFeatures
 from sklearn.pipeline import make_pipeline
 from core.evaluation import regression_metrics
 
+try:
+    import xgboost as xgb
+    HAS_XGBOOST = True
+except ImportError:
+    HAS_XGBOOST = False
+
 MODELS = {
     "linear_regression": lambda p: LinearRegression(),
     "linear": lambda p: LinearRegression(),
@@ -30,6 +36,22 @@ MODELS = {
     "svr": lambda p: SVR(kernel=p.get("kernel", "rbf"), C=p.get("C", 1.0)),
 }
 
+if HAS_XGBOOST:
+    MODELS["xgboost_regressor"] = lambda p: xgb.XGBRegressor(
+        n_estimators=p.get("n_estimators", 100),
+        learning_rate=p.get("learning_rate", 0.1),
+        max_depth=p.get("max_depth", 6),
+        random_state=42
+    )
+    MODELS["xgboost"] = MODELS["xgboost_regressor"]
+else:
+    MODELS["xgboost_regressor"] = lambda p: GradientBoostingRegressor(
+        n_estimators=p.get("n_estimators", 100),
+        learning_rate=p.get("learning_rate", 0.1),
+        max_depth=p.get("max_depth", 3)
+    )
+    MODELS["xgboost"] = MODELS["xgboost_regressor"]
+
 def assert_all_numeric(X):
     non_numeric = X.select_dtypes(exclude=["number", "bool"]).columns.tolist()
     if non_numeric:
@@ -42,7 +64,7 @@ def fit(algorithm, X_train, y_train, params):
     if algorithm not in MODELS:
         raise ValueError(f"Unknown regression algorithm: {algorithm}")
 
-    model = MODELS[algorithm](params)
+    model = MODELS[algorithm](params or {})
     assert_all_numeric(X_train)
     model.fit(X_train, y_train)
     return model

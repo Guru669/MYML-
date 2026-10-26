@@ -47,6 +47,11 @@ ALGORITHM_METADATA = {
         "formula": "min (1/2)||w||² s.t. |yᵢ - (wxᵢ + b)| ≤ ε",
         "description": "Finds a function within an ε-margin tolerance around data points.",
     },
+    "xgboost_regressor": {
+        "label": "XGBoost Regressor",
+        "formula": "L⁽ᵗ⁾ = Σ l(yᵢ, ŷᵢ⁽ᵗ⁻¹⁾ + fₜ(xᵢ)) + Ω(fₜ)",
+        "description": "Extreme Gradient Boosting regressor with regularized objective function.",
+    },
 
     # Classification
     "logistic_regression": {
@@ -103,6 +108,11 @@ ALGORITHM_METADATA = {
         "label": "SGD Classifier",
         "formula": "w ← w - η ∇ᵥ L(w; xᵢ, yᵢ)",
         "description": "Linear classifier optimized via Stochastic Gradient Descent.",
+    },
+    "xgboost": {
+        "label": "XGBoost Classifier",
+        "formula": "L⁽ᵗ⁾ = Σ l(yᵢ, ŷᵢ⁽ᵗ⁻¹⁾ + fₜ(xᵢ)) + Ω(fₜ)",
+        "description": "Optimized distributed gradient boosting library for fast and accurate classification.",
     },
 
     # Clustering

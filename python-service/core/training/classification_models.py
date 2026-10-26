@@ -16,6 +16,12 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import LabelEncoder
 from core.evaluation import classification_metrics
 
+try:
+    import xgboost as xgb
+    HAS_XGBOOST = True
+except ImportError:
+    HAS_XGBOOST = False
+
 MODELS = {
     "logistic_regression": lambda p: LogisticRegression(max_iter=p.get("max_iter", 1000)),
     "logistic": lambda p: LogisticRegression(max_iter=p.get("max_iter", 1000)),
@@ -47,6 +53,23 @@ MODELS = {
     ),
 }
 
+if HAS_XGBOOST:
+    MODELS["xgboost"] = lambda p: xgb.XGBClassifier(
+        n_estimators=p.get("n_estimators", 100),
+        learning_rate=p.get("learning_rate", 0.1),
+        max_depth=p.get("max_depth", 6),
+        random_state=42,
+        eval_metric="logloss"
+    )
+    MODELS["xgboost_classifier"] = MODELS["xgboost"]
+else:
+    MODELS["xgboost"] = lambda p: GradientBoostingClassifier(
+        n_estimators=p.get("n_estimators", 100),
+        learning_rate=p.get("learning_rate", 0.1),
+        max_depth=p.get("max_depth", 3)
+    )
+    MODELS["xgboost_classifier"] = MODELS["xgboost"]
+
 def assert_all_numeric(X):
     non_numeric = X.select_dtypes(exclude=["number", "bool"]).columns.tolist()
     if non_numeric:
@@ -59,7 +82,7 @@ def fit(algorithm, X_train, y_train, params):
     if algorithm not in MODELS:
         raise ValueError(f"Unknown classification algorithm: {algorithm}")
 
-    model = MODELS[algorithm](params)
+    model = MODELS[algorithm](params or {})
     assert_all_numeric(X_train)
     model.fit(X_train, y_train)
     return model
@@ -71,10 +94,10 @@ def train(algorithm, X_train, X_test, y_train, y_test, params, feature_names):
     """
     label_encoder = LabelEncoder()
     all_y = pd.concat([pd.Series(y_train), pd.Series(y_test)])
-    label_encoder.fit(all_y)
+    label_encoder.fit(all_y.astype(str))
 
-    y_train_enc = label_encoder.transform(y_train)
-    y_test_enc = label_encoder.transform(y_test)
+    y_train_enc = label_encoder.transform(y_train.astype(str))
+    y_test_enc = label_encoder.transform(y_test.astype(str))
 
     start = time.time()
     model = fit(algorithm, X_train, y_train_enc, params)

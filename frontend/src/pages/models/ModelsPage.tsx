@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { PageHeader, Card, Button, Badge, DataTable, Modal, Input } from '../../components/ui';
 import api from '../../services/api';
-import { formatDate, cn } from '../../utils';
+import { formatDate, cn, exportToJSON } from '../../utils';
 
 interface Model {
   _id: string;
@@ -55,6 +55,19 @@ export default function ModelsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleExportModel = (m: Model) => {
+    exportToJSON(`${m.name}_v${m.version || 1}_spec`, {
+      id: m._id,
+      name: m.name,
+      algorithm: m.algorithm,
+      version: m.version || 1,
+      status: m.status,
+      metrics: m.metrics,
+      exportedAt: new Date().toISOString()
+    });
+    toast.success(`Exported ${m.name} specifications as JSON`);
   };
 
   useEffect(() => {
@@ -414,7 +427,7 @@ export default function ModelsPage() {
 
                 <div className="pt-6 flex gap-3">
                   <Button className="flex-1 py-6" leftIcon={<Rocket className="h-5 w-5" />} onClick={() => { deploy(drawer); setDrawer(null); }}>Deploy Model</Button>
-                  <Button variant="outline" className="py-6" leftIcon={<Download className="h-5 w-5" />} onClick={() => toast.success(`Exporting ${drawer.name}`)}>Export</Button>
+                  <Button variant="outline" className="py-6" leftIcon={<Download className="h-5 w-5" />} onClick={() => handleExportModel(drawer)}>Export JSON</Button>
                 </div>
               </div>
             </motion.div>

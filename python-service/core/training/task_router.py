@@ -47,7 +47,6 @@ def build_and_fit(algorithm, task_type, X_train, y_train, params=None, y_test=No
 
     if task_type == "classification":
         le = LabelEncoder()
-        # Fit on combined train+test to avoid unseen label errors
         if y_test is not None:
             all_y = pd.concat([pd.Series(y_train), pd.Series(y_test)])
             le.fit(all_y.astype(str))
@@ -92,10 +91,10 @@ def build_and_fit_clustering(algorithm, X, params=None):
 
 def evaluate(model, task_type, X_test, y_test, label_encoder, feature_names):
     if task_type == "classification":
-        y_test_enc = label_encoder.transform(y_test.astype(str))
+        y_test_enc = label_encoder.transform(y_test.astype(str)) if label_encoder else y_test
         return classification_metrics.evaluate(model, X_test, y_test_enc, feature_names)
     elif task_type == "regression":
-        return regression_metrics.evaluate(model, X_test, y_test)
+        return regression_metrics.evaluate(model, X_test, y_test, feature_names)
     return {}
 
 def evaluate_clustering(X, labels):

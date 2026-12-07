@@ -1,10 +1,11 @@
 # core/preprocessing/encoders.py
 import pandas as pd
+import numpy as np
 from sklearn.preprocessing import LabelEncoder
 
 def encode_categorical_features(df: pd.DataFrame, strategy: str = "onehot"):
     """
-    Aggressively encodes all object/category dtype columns AND columns containing strings.
+    Encodes object/category dtype columns AND columns containing strings.
     Returns the encoded DataFrame and a dict of fitted encoders (for reuse at prediction time).
     """
     df = df.copy()
@@ -13,10 +14,9 @@ def encode_categorical_features(df: pd.DataFrame, strategy: str = "onehot"):
     # 1. Identify columns with object/category dtypes
     categorical_cols = df.select_dtypes(include=["object", "category"]).columns.tolist()
 
-    # 2. Aggressively check numeric-ish columns for hidden strings (e.g., mixed types)
+    # 2. Check remaining columns for hidden strings (mixed types)
     for col in df.columns:
         if col not in categorical_cols:
-            # If any value is a string, we must treat it as categorical
             if df[col].apply(lambda x: isinstance(x, str)).any():
                 categorical_cols.append(col)
 
@@ -24,12 +24,13 @@ def encode_categorical_features(df: pd.DataFrame, strategy: str = "onehot"):
         return df, encoders
 
     if strategy == "onehot":
-        # pd.get_dummies handles the encoding for all identified columns
         df = pd.get_dummies(df, columns=categorical_cols)
+        for col in df.columns:
+            if df[col].dtype == bool:
+                df[col] = df[col].astype(int)
     elif strategy == "label":
         for col in categorical_cols:
             le = LabelEncoder()
-            # Force everything to string before encoding to handle mixed types
             df[col] = le.fit_transform(df[col].astype(str))
             encoders[col] = le
 
@@ -37,9 +38,17 @@ def encode_categorical_features(df: pd.DataFrame, strategy: str = "onehot"):
 
 def align_features_for_prediction(input_df: pd.DataFrame, feature_columns: list, strategy: str = "onehot", encoders: dict = None):
     """
-    Applies the same encoding used during training to the prediction input.
+    Applies the same encoding used during training to the prediction input DataFrame.
     """
     df = input_df.copy()
+
+    # Convert numeric-like string values to float/int
+    for col in df.columns:
+        if df[col].dtype == object or str(df[col].dtype) == 'category':
+            try:
+                df[col] = pd.to_numeric(df[col])
+            except (ValueError, TypeError):
+                pass
 
     if strategy == "label" and encoders:
         for col, le in encoders.items():
@@ -47,7 +56,7 @@ def align_features_for_prediction(input_df: pd.DataFrame, feature_columns: list,
                 try:
                     df[col] = le.transform(df[col].astype(str))
                 except ValueError:
-                    df[col] = -1 # Unseen label fallback
+                    df[col] = -1
 
     if strategy == "onehot":
         df = pd.get_dummies(df)
@@ -55,13 +64,16 @@ def align_features_for_prediction(input_df: pd.DataFrame, feature_columns: list,
     # Reindex ensures exact column match (adds missing as 0, drops extras)
     df = df.reindex(columns=feature_columns, fill_value=0)
 
+    for col in df.columns:
+        if df[col].dtype == bool:
+            df[col] = df[col].astype(int)
+
     return df
 
 def assert_all_numeric(X: pd.DataFrame, stage: str = ""):
-    """Diagnostic tool to catch non-numeric columns before they hit .fit()"""
+    """Diagnostic tool to catch non-numeric columns before training"""
     non_numeric = X.select_dtypes(exclude=["number", "bool"]).columns.tolist()
     if non_numeric:
-        # Check for object columns that might actually be numeric but are typed wrong
         real_non_numeric = []
         for col in non_numeric:
             try:

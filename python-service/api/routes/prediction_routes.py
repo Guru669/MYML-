@@ -1,5 +1,5 @@
 # api/routes/prediction_routes.py
-from fastapi import APIRouter, Body
+from fastapi import APIRouter
 from core.prediction import predictor
 from core.dataset import loader
 from pydantic import BaseModel
@@ -15,14 +15,18 @@ class BatchPredictionRequest(BaseModel):
     modelPath: str
     filePath: str
 
+class MetadataRequest(BaseModel):
+    modelPath: str
+
 @router.post("/single")
 async def predict_single(request: SinglePredictionRequest):
-    # predictor might expect model_name (basename) or full path
-    # assuming it can handle the path
     return predictor.predict_single(request.modelPath, request.data)
 
 @router.post("/batch")
 async def predict_batch(request: BatchPredictionRequest):
     df = loader.load(request.filePath)
-    predictions = predictor.predict_batch(request.modelPath, df)
-    return {"predictions": predictions}
+    return predictor.predict_batch(request.modelPath, df)
+
+@router.post("/metadata")
+async def get_metadata(request: MetadataRequest):
+    return predictor.get_metadata(request.modelPath)

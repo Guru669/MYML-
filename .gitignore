@@ -39,7 +39,11 @@ dist-ssr
 *.sln
 *.sw?
 
-# Python Cache
+# Python Cache & Virtual Environments
 __pycache__/
 *.pyc
+venv/
+ml_env/
+local_packages/
+*.whl
 

@@ -8,43 +8,17 @@ const { getIO } = require('../config/socket');
 const { resolveFilePath } = require('../utils/resolvePath');
 
 exports.getAlgorithms = async () => {
-  try {
-    return await pythonClient.get('/api/v1/training/algorithms');
-  } catch (err) {
-    console.warn('Python service algorithms fetch failed, using fallback');
-    return {
-      "logistic_regression": { "label": "Logistic Regression", "formula": "P(y=1|x) = 1 / (1 + e⁻ˣᵝ)", "description": "Models class probability via the sigmoid function." },
-      "random_forest": { "label": "Random Forest", "formula": "ŷ = mode{T₁, ..., Tᵦ}", "description": "Majority vote across an ensemble of decision trees." },
-      "linear_regression": { "label": "Linear Regression", "formula": "ŷ = Xβ", "description": "Ordinary least squares: minimizes residuals." },
-      "kmeans": { "label": "K-Means", "formula": "argmin Σ ||x - μᵢ||²", "description": "Minimizes within-cluster sum of squares." }
-    };
-  }
+  return await pythonClient.get('/api/v1/training/algorithms');
 };
 
 exports.compareAlgorithms = async (userId, filePath, algorithms, targetColumn, testSize) => {
   const absolutePath = resolveFilePath(filePath);
-  try {
-    return await pythonClient.post('/api/v1/training/compare', {
-      file_path: absolutePath,
-      algorithms,
-      target_column: targetColumn,
-      test_size: testSize
-    });
-  } catch (err) {
-    console.warn('Python service comparison failed, using fallback:', err.message);
-    // Fallback: return mock results
-    return {
-      results: algorithms.map(algo => ({
-        algorithm: algo,
-        metrics: {
-          accuracy: 0.8 + Math.random() * 0.15,
-          f1_score: 0.75 + Math.random() * 0.2,
-          rmse: 0.1 + Math.random() * 0.3
-        },
-        status: 'success'
-      }))
-    };
-  }
+  return await pythonClient.post('/api/v1/training/compare', {
+    file_path: absolutePath,
+    algorithms,
+    target_column: targetColumn,
+    test_size: testSize
+  });
 };
 
 exports.analyzeDataset = async (userId, datasetId, targetColumn) => {
@@ -52,23 +26,10 @@ exports.analyzeDataset = async (userId, datasetId, targetColumn) => {
   if (!dataset) throw new Error('Dataset not found or access denied');
 
   const absolutePath = resolveFilePath(dataset.filePath);
-  try {
-    return await pythonClient.post('/api/v1/training/analyze', {
-      file_path: absolutePath,
-      target_column: targetColumn
-    });
-  } catch (err) {
-    console.warn('Python service analyze failed, using local fallback:', err.message);
-    return {
-      analysis: {
-        row_count: dataset.rowCount || 100,
-        column_count: (dataset.columns || []).length,
-        suggested_task_type: 'classification'
-      },
-      recommended_algorithm: 'random_forest',
-      reason: 'General-purpose ensemble recommendation for this dataset.'
-    };
-  }
+  return await pythonClient.post('/api/v1/training/analyze', {
+    file_path: absolutePath,
+    target_column: targetColumn
+  });
 };
 
 exports.startTraining = async (userId, projectId, datasetId, config) => {

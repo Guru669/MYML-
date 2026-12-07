@@ -5,22 +5,36 @@ STORAGE_DIR = "storage/models"
 
 def save(model, model_name: str, extra: dict = None):
     os.makedirs(STORAGE_DIR, exist_ok=True)
-    path = os.path.join(STORAGE_DIR, f"{model_name}.pkl")
+    if model_name.endswith(".pkl"):
+        filename = model_name
+    else:
+        filename = f"{model_name}.pkl"
+    path = os.path.join(STORAGE_DIR, os.path.basename(filename))
     joblib.dump({"model": model, "extra": extra or {}}, path)
-    return path
+    return os.path.abspath(path)
 
 def load(model_name: str):
-    if os.path.isabs(model_name) and os.path.exists(model_name):
+    path = None
+    if os.path.exists(model_name):
         path = model_name
     else:
-        path = os.path.join(STORAGE_DIR, f"{model_name}.pkl")
-        if not os.path.exists(path):
-            # Try without .pkl if it already has it
-            if model_name.endswith(".pkl"):
-                path = os.path.join(STORAGE_DIR, model_name)
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        filename = os.path.basename(model_name)
+        candidates = [
+            os.path.join(STORAGE_DIR, f"{model_name}.pkl"),
+            os.path.join(STORAGE_DIR, model_name),
+            os.path.join(STORAGE_DIR, filename),
+            os.path.join(STORAGE_DIR, f"{filename}.pkl"),
+            os.path.join(base_dir, STORAGE_DIR, filename),
+            os.path.join(base_dir, STORAGE_DIR, f"{filename}.pkl"),
+        ]
+        for cand in candidates:
+            if os.path.exists(cand):
+                path = cand
+                break
 
-            if not os.path.exists(path):
-                 raise FileNotFoundError(f"Model not found: {model_name}")
+    if not path or not os.path.exists(path):
+        raise FileNotFoundError(f"Model artifact not found: {model_name}")
 
     data = joblib.load(path)
     return data["model"], data["extra"]

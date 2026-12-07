@@ -1,18 +1,49 @@
+const path = require('path');
 const modelRepository = require('../repositories/modelRepository');
 const pythonClient = require('../clients/pythonClient');
+const { resolveFilePath } = require('../utils/resolvePath');
+
+async function ensureModelMetadata(model) {
+  if (!model) return model;
+  const metrics = model.metrics || {};
+  if (!metrics.raw_feature_names || metrics.raw_feature_names.length === 0 || !metrics.feature_columns || metrics.feature_columns.length === 0) {
+    try {
+      const absoluteModelPath = resolveFilePath(model.filePath);
+      const meta = await pythonClient.post('/api/v1/prediction/metadata', { modelPath: absoluteModelPath });
+      if (meta && (meta.raw_feature_names?.length || meta.feature_names?.length || meta.feature_columns?.length)) {
+        const rawNames = meta.raw_feature_names?.length ? meta.raw_feature_names : (meta.feature_names?.length ? meta.feature_names : meta.feature_columns);
+        const updatedMetrics = {
+          ...metrics,
+          raw_feature_names: rawNames,
+          feature_names: rawNames,
+          feature_columns: meta.feature_columns || rawNames,
+          feature_schema: meta.feature_schema || metrics.feature_schema || {},
+          task_type: meta.task_type || model.type
+        };
+        model.metrics = updatedMetrics;
+        await modelRepository.update(model._id, { metrics: updatedMetrics });
+      }
+    } catch (e) {
+      console.warn(`Could not extract metadata from Python artifact for model ${model._id}:`, e.message);
+    }
+  }
+  return model;
+}
 
 exports.listModels = async (userId, projectId) => {
-  // If projectId is provided, filter by project; otherwise return all models for the user
-  if (projectId) {
-    return modelRepository.findByOwnerAndProject(userId, projectId);
+  let models;
+  if (projectId && projectId !== 'all') {
+    models = await modelRepository.findByOwnerAndProject(userId, projectId);
+  } else {
+    models = await modelRepository.findByOwner(userId);
   }
-  return modelRepository.findByOwner(userId);
+  return Promise.all(models.map(m => ensureModelMetadata(m)));
 };
 
 exports.getModel = async (userId, modelId) => {
   const model = await modelRepository.findByIdAndOwner(modelId, userId);
   if (!model) throw new Error('Model not found or access denied');
-  return model;
+  return ensureModelMetadata(model);
 };
 
 exports.deleteModel = async (userId, modelId) => {
@@ -25,10 +56,10 @@ exports.deployModel = async (userId, modelId) => {
   const model = await modelRepository.findByIdAndOwner(modelId, userId);
   if (!model) throw new Error('Model not found or access denied');
 
-  // Relay to Python service for deployment logic
+  const absoluteModelPath = resolveFilePath(model.filePath);
   const result = await pythonClient.post('/api/v1/model/deploy', {
     modelId,
-    modelPath: model.filePath
+    modelPath: absoluteModelPath
   });
 
   return modelRepository.update(modelId, {
@@ -41,15 +72,17 @@ exports.getMonitoring = async (userId, modelId) => {
   const model = await modelRepository.findByIdAndOwner(modelId, userId);
   if (!model) throw new Error('Model not found or access denied');
 
-  // In a real app, this would aggregate data from a monitoring DB or logs
-  // For now, we return the data stored on the model object, potentially updated by Python
-  const result = await pythonClient.get(`/api/v1/model/${modelId}/monitoring`);
-
-  // Merge or return
-  return {
-    ...model.monitoring,
-    ...result,
-    accuracyHistory: result.accuracyHistory || [0.94, 0.95, 0.94, 0.96, 0.95], // mock history
-    latencyHistory: result.latencyHistory || [45, 48, 42, 50, 44]
-  };
+  try {
+    const result = await pythonClient.get(`/api/v1/model/${modelId}/monitoring`);
+    return {
+      ...model.monitoring,
+      ...result
+    };
+  } catch (err) {
+    return {
+      ...model.monitoring,
+      accuracyHistory: [],
+      latencyHistory: []
+    };
+  }
 };

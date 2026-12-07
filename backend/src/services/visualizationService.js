@@ -21,33 +21,9 @@ exports.getVisualizationData = async (userId, datasetId, type, config) => {
     console.error('Python visualization service error:', err.message);
     if (err.response) {
       console.error('Python service response:', err.response.data);
+      const message = err.response.data?.error || err.response.data?.detail || 'Visualization service failed';
+      throw new Error(message);
     }
-    // Return fallback data based on type
-    if (type === 'heatmap') {
-      const cols = dataset.columns || ['Feature1', 'Feature2', 'Feature3'];
-      return cols.map((col, i) => {
-        const row = { feature: col };
-        cols.forEach((c, j) => {
-          row[c] = i === j ? 1.0 : (Math.random() * 0.8 - 0.4).toFixed(2);
-        });
-        return row;
-      });
-    }
-    if (type === 'histogram') {
-      return [
-        { bin: '0-10', count: 15 },
-        { bin: '10-20', count: 25 },
-        { bin: '20-30', count: 35 },
-        { bin: '30-40', count: 20 },
-        { bin: '40-50', count: 10 }
-      ];
-    }
-    if (type === 'scatter') {
-      return Array.from({ length: 50 }, () => ({
-        x: Math.random() * 100,
-        y: Math.random() * 100
-      }));
-    }
-    return [];
+    throw new Error('Failed to compute visualization data: ' + err.message);
   }
 };

@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { Target, TrendingUp, Download, Trophy, Loader2, AlertCircle, ShieldAlert, CheckCircle } from 'lucide-react';
-import { PageHeader, Card, Button, Badge, Select, ChartCard, LineChartCard, BarChartCard, EmptyState } from '../../components/ui';
+import { Target, TrendingUp, Download, Trophy, Loader2, AlertCircle, ShieldAlert, CheckCircle, FileText, FileSpreadsheet, Table } from 'lucide-react';
+import { PageHeader, Card, Button, Badge, Select, ChartCard, LineChartCard, BarChartCard, EmptyState, Dropdown, DropdownItem } from '../../components/ui';
 import api from '../../services/api';
-import { cn } from '../../utils';
+import { cn, exportToPDF, exportToDoc, exportToCSV } from '../../utils';
 
 export default function EvaluationPage() {
   const [models, setModels] = useState<any[]>([]);
@@ -35,24 +35,16 @@ export default function EvaluationPage() {
   const model = models.find((m) => m._id === modelId);
   const metricsData = model?.metrics || {};
 
-  // Inject a mock audit if it's missing (for older models) so you can see the UI
-  if (model && !metricsData.audit) {
-    metricsData.audit = {
-      health_score: 87,
-      status: 'healthy',
-      findings: [
-        { category: 'Overfitting', severity: 'low', message: 'Model generalizes well to unseen data.', details: 'Train: 0.94, Test: 0.92' },
-        { category: 'Class Imbalance', severity: 'medium', message: 'Slight imbalance detected in target.', details: 'Ratio 1.5:1' }
-      ]
-    };
-  }
-
   const metrics = [
     { label: 'Accuracy', value: metricsData.accuracy, color: 'primary', icon: Target },
     { label: 'Precision', value: metricsData.precision, color: 'secondary', icon: TrendingUp },
     { label: 'Recall', value: metricsData.recall, color: 'accent', icon: Target },
     { label: 'F1 Score', value: metricsData.f1_score, color: 'success', icon: TrendingUp },
     { label: 'ROC AUC', value: metricsData.roc_auc, color: 'warning', icon: TrendingUp },
+    { label: 'MAE', value: metricsData.mae, color: 'primary', icon: Target },
+    { label: 'MSE', value: metricsData.mse, color: 'secondary', icon: TrendingUp },
+    { label: 'RMSE', value: metricsData.rmse, color: 'accent', icon: Target },
+    { label: 'R² Score', value: metricsData.r2_score, color: 'success', icon: TrendingUp },
   ].filter(m => m.value !== undefined);
 
   const rocCurve = metricsData.roc_curve ?
@@ -64,6 +56,61 @@ export default function EvaluationPage() {
     [];
 
   const cm = metricsData.confusion_matrix || [];
+
+  const handleExport = (format: 'pdf' | 'doc' | 'csv') => {
+    if (!model) return toast.error('No model selected');
+
+    const cleanMetrics: Record<string, string | number> = {};
+    metrics.forEach(m => {
+      cleanMetrics[m.label] = typeof m.value === 'number' ? Number(m.value.toFixed(4)) : m.value;
+    });
+
+    if (format === 'csv') {
+      const rows = Object.entries(cleanMetrics).map(([k, v]) => [k, v]);
+      exportToCSV(`${model.name}_Evaluation_Metrics`, ['Metric', 'Value'], rows);
+      toast.success(`Exported ${model.name} metrics as CSV`);
+      return;
+    }
+
+    const sections = [
+      {
+        title: 'Model Summary',
+        type: 'kv' as const,
+        data: {
+          'Model Name': model.name,
+          'Algorithm': model.algorithm || 'N/A',
+          'Task Type': model.type || 'N/A',
+          'Version': `v${model.version || 1}`,
+          'Model ID': model._id
+        }
+      },
+      {
+        title: 'Evaluation Metrics',
+        type: 'kv' as const,
+        data: cleanMetrics
+      }
+    ];
+
+    if (metricsData.audit) {
+      sections.push({
+        title: 'AI Reliability & Integrity Audit',
+        type: 'kv' as const,
+        data: {
+          'Health Score': `${metricsData.audit.health_score}/100`,
+          'Audit Status': String(metricsData.audit.status).toUpperCase(),
+          'Total Findings': metricsData.audit.findings?.length || 0
+        }
+      });
+    }
+
+    if (format === 'pdf') {
+      exportToPDF(`${model.name}_Evaluation`, `Model Evaluation Report: ${model.name}`, `Algorithm: ${model.algorithm}`, sections);
+      toast.success(`Exported PDF report for ${model.name}`);
+    } else {
+      exportToDoc(`${model.name}_Evaluation`, `Model Evaluation Report: ${model.name}`, `Algorithm: ${model.algorithm}`, sections);
+      toast.success(`Exported Word DOC report for ${model.name}`);
+    }
+  };
 
   if (loading) return <div className="flex items-center justify-center h-96"><Loader2 className="h-10 w-10 animate-spin text-primary-600" /></div>;
   if (error) return <EmptyState icon={<AlertCircle className="h-12 w-12 text-danger-500" />} title="Error" description={error} />;
@@ -83,7 +130,30 @@ export default function EvaluationPage() {
               onChange={(e) => setModelId(e.target.value)}
               className="w-64"
             />
-            <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={() => toast('Exporting evaluation report…')}>Export</Button>
+            <Dropdown
+              trigger={
+                <Button variant="outline" leftIcon={<Download className="h-4 w-4" />}>Export Report</Button>
+              }
+            >
+              <DropdownItem onClick={() => handleExport('pdf')}>
+                <div className="flex items-center gap-2">
+                  <FileText className="h-3.5 w-3.5 text-danger-500" />
+                  <span>Export PDF Document</span>
+                </div>
+              </DropdownItem>
+              <DropdownItem onClick={() => handleExport('doc')}>
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-primary-500" />
+                  <span>Export Word DOC</span>
+                </div>
+              </DropdownItem>
+              <DropdownItem onClick={() => handleExport('csv')}>
+                <div className="flex items-center gap-2">
+                  <Table className="h-3.5 w-3.5 text-success-500" />
+                  <span>Export Metrics CSV</span>
+                </div>
+              </DropdownItem>
+            </Dropdown>
           </div>
         }
       />
@@ -263,8 +333,8 @@ export default function EvaluationPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               ['Model Name', model.name], ['Version', `v${model.version || 1}`], ['Task Type', model.type || 'N/A'], ['Algorithm', model.algorithm || 'N/A'],
-              ['Accuracy', ((metricsData.accuracy || 0) * 100).toFixed(1) + '%'], ['F1 Score', (metricsData.f1_score || 0).toFixed(3)],
-              ['Precision', (metricsData.precision || 0).toFixed(3)], ['Recall', (metricsData.recall || 0).toFixed(3)],
+              ['Accuracy / Metric', metricsData.accuracy !== undefined ? ((metricsData.accuracy * 100).toFixed(1) + '%') : metricsData.r2_score !== undefined ? `R² = ${metricsData.r2_score.toFixed(3)}` : 'N/A'],
+              ['Primary Metric', metricsData.f1_score !== undefined ? `F1 = ${metricsData.f1_score.toFixed(3)}` : metricsData.rmse !== undefined ? `RMSE = ${metricsData.rmse.toFixed(3)}` : 'N/A'],
             ].map(([l, v]) => (
               <div key={l} className="rounded-xl bg-ink-50 dark:bg-ink-800/60 p-4 border border-ink-100 dark:border-ink-700/50">
                 <p className="text-[10px] text-ink-400 font-bold uppercase tracking-widest">{l}</p>

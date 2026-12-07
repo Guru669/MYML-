@@ -11,15 +11,34 @@ interface Model {
   _id: string;
   name: string;
   algorithm: string;
-  metrics?: any;
+  version?: number;
+  metrics?: {
+    raw_feature_names?: string[];
+    feature_names?: string[];
+    feature_columns?: string[];
+    feature_schema?: Record<string, string>;
+    [key: string]: any;
+  };
 }
 
 interface PredictionHistory {
   _id: string;
   inputData: any;
   outputData: any;
+  confidence?: number;
+  latencyMs?: number;
+  modelVersion?: number;
   modelId: string;
   createdAt: string;
+}
+
+interface SingleResult {
+  output: string;
+  confidence?: number;
+  probabilities?: Record<string, number>;
+  latencyMs?: number;
+  modelVersion?: number;
+  taskType?: string;
 }
 
 const tabs = [
@@ -34,21 +53,21 @@ export default function PredictionPage() {
   const [modelId, setModelId] = useState('');
   const [history, setHistory] = useState<PredictionHistory[]>([]);
   const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<{ output: string; confidence?: number } | null>(null);
+  const [result, setResult] = useState<SingleResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
   const [batchFile, setBatchFile] = useState<File | null>(null);
-  const [batchPredictions, setBatchPredictions] = useState<unknown[]>([]);
+  const [batchPredictions, setBatchPredictions] = useState<any[]>([]);
   const [batchLoading, setBatchLoading] = useState(false);
   const batchFileRef = useRef<HTMLInputElement>(null);
 
   const fetchModels = async () => {
     try {
       const res = await api.get('/models');
-      setModels(res.data || []);
-      if (res.data && res.data.length > 0) {
-        const first = res.data[0];
-        setModelId(first._id);
+      const loadedModels: Model[] = res.data || [];
+      setModels(loadedModels);
+      if (loadedModels.length > 0) {
+        setModelId(loadedModels[0]._id);
       }
     } catch (err: any) {
       console.error('Failed to fetch models', err);
@@ -61,7 +80,7 @@ export default function PredictionPage() {
   const fetchHistory = async () => {
     try {
       const res = await api.get('/prediction/history');
-      setHistory(res.data);
+      setHistory(res.data || []);
     } catch (err) {
       console.error('Failed to fetch history', err);
     }
@@ -71,8 +90,16 @@ export default function PredictionPage() {
     Promise.all([fetchModels(), fetchHistory()]).finally(() => setPageLoading(false));
   }, []);
 
+  useEffect(() => {
+    setInputs({});
+    setResult(null);
+  }, [modelId]);
+
   const activeModel = models.find(m => m._id === modelId);
-  const featureNames = activeModel?.metrics?.feature_names || [];
+  const featureNames = activeModel?.metrics?.raw_feature_names ||
+                       activeModel?.metrics?.feature_names ||
+                       activeModel?.metrics?.feature_columns || [];
+  const featureSchema = activeModel?.metrics?.feature_schema || {};
 
   const handleInputChange = (feature: string, value: string) => {
     setInputs(prev => ({ ...prev, [feature]: value }));
@@ -80,13 +107,20 @@ export default function PredictionPage() {
 
   const predict = async () => {
     if (!modelId) return toast.error('Select a model first');
+    if (featureNames.length === 0) return toast.error('Model schema features are missing. Please retrain this model.');
 
     setLoading(true);
     setResult(null);
     try {
-      const data: Record<string, number> = {};
+      const data: Record<string, string | number> = {};
       featureNames.forEach((f: string) => {
-        data[f] = parseFloat(inputs[f] || '0');
+        const val = inputs[f] !== undefined ? inputs[f] : '';
+        const schemaType = featureSchema[f] || '';
+        if (schemaType.includes('int') || schemaType.includes('float') || !isNaN(Number(val)) && val.trim() !== '') {
+          data[f] = Number(val);
+        } else {
+          data[f] = val;
+        }
       });
 
       const res = await api.post('/prediction/single', {
@@ -97,13 +131,18 @@ export default function PredictionPage() {
 
       setResult({
         output: String(res.data.outputData),
-        confidence: res.data.confidence
+        confidence: res.data.confidence,
+        probabilities: res.data.probabilities,
+        latencyMs: res.data.latencyMs,
+        modelVersion: res.data.modelVersion || activeModel?.version || 1,
+        taskType: res.data.taskType
       });
       fetchHistory();
-      toast.success('Prediction generated');
-    } catch (err) {
+      toast.success('Prediction kernel executed successfully');
+    } catch (err: any) {
       console.error('Prediction failed', err);
-      toast.error('Kernel execution failed for prediction');
+      const msg = err.response?.data?.error || err.message || 'Kernel execution failed for prediction';
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -113,8 +152,8 @@ export default function PredictionPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     const extension = file.name.split('.').pop()?.toLowerCase();
-    if (!['csv', 'json'].includes(extension || '')) {
-      toast.error('Choose a CSV or JSON file');
+    if (extension !== 'csv') {
+      toast.error('Choose a CSV file for batch prediction');
       event.target.value = '';
       return;
     }
@@ -129,7 +168,7 @@ export default function PredictionPage() {
 
   const predictBatch = async () => {
     if (!modelId) return toast.error('Select a model first');
-    if (!batchFile) return toast.error('Choose a CSV or JSON file first');
+    if (!batchFile) return toast.error('Choose a CSV file first');
 
     setBatchLoading(true);
     try {
@@ -149,21 +188,24 @@ export default function PredictionPage() {
 
       setBatchPredictions(predictions);
       await fetchHistory();
-      toast.success(`Generated ${predictions.length} predictions`);
-    } catch (err) {
+      toast.success(`Generated ${predictions.length} real predictions`);
+    } catch (err: any) {
       console.error('Batch prediction failed', err);
-      toast.error(err instanceof Error ? err.message : 'Batch prediction failed');
+      const msg = err.response?.data?.error || err.message || 'Batch prediction failed';
+      toast.error(msg);
     } finally {
       setBatchLoading(false);
     }
   };
 
   const downloadBatchPredictions = () => {
-    const blob = new Blob([JSON.stringify(batchPredictions, null, 2)], { type: 'application/json' });
+    if (batchPredictions.length === 0) return;
+    const csvContent = 'Row,Prediction\n' + batchPredictions.map((p, idx) => `${idx + 1},"${p}"`).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'predictions.json';
+    link.download = `batch_predictions_model_${modelId.slice(-6)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -176,7 +218,7 @@ export default function PredictionPage() {
       cell: (i) => {
         const data = i.getValue() as any;
         return <span className="font-mono text-[10px] truncate max-w-[200px] block" title={JSON.stringify(data)}>
-          {Object.entries(data).map(([k, v]) => `${k}=${v}`).join(', ')}
+          {data && typeof data === 'object' ? Object.entries(data).map(([k, v]) => `${k}=${v}`).join(', ') : String(data)}
         </span>;
       }
     },
@@ -184,7 +226,7 @@ export default function PredictionPage() {
       header: 'Output', accessorKey: 'outputData',
       cell: (i) => <Badge variant="success" className="font-bold">{String(i.getValue())}</Badge>,
     },
-    { header: 'Model', accessorKey: 'modelId', cell: (i) => models.find(m => m._id === i.getValue())?.name || 'Deleted Model' },
+    { header: 'Model', accessorKey: 'modelId', cell: (i) => models.find(m => m._id === i.getValue())?.name || 'Saved Model' },
     { header: 'Time', accessorKey: 'createdAt', cell: (i) => formatRelative(String(i.getValue())) },
   ];
 
@@ -195,7 +237,7 @@ export default function PredictionPage() {
     <div className="space-y-6">
       <PageHeader
         title="Predictions"
-        description="Run single or batch predictions against your trained models."
+        description="Run single or batch predictions using your actual saved model pipelines."
         breadcrumbs={[{ label: 'Dashboard', path: '/app/dashboard' }, { label: 'Prediction' }]}
       />
 
@@ -240,8 +282,8 @@ export default function PredictionPage() {
                       <Input
                         key={f}
                         label={f}
-                        type="number"
-                        placeholder="0.0"
+                        type="text"
+                        placeholder="Enter value"
                         value={inputs[f] || ''}
                         onChange={(e) => handleInputChange(f, e.target.value)}
                       />
@@ -249,8 +291,9 @@ export default function PredictionPage() {
                   </div>
                 ) : (
                   <div className="p-10 text-center border-2 border-dashed border-ink-100 dark:border-ink-800 rounded-3xl">
-                    <AlertCircle className="h-8 w-8 text-ink-300 mx-auto mb-2" />
-                    <p className="text-sm text-ink-500">Could not extract features for this model.</p>
+                    <AlertCircle className="h-8 w-8 text-amber-500 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-ink-700 dark:text-ink-200">Could not extract feature schema for this model.</p>
+                    <p className="text-xs text-ink-400 mt-1">Please retrain this model from the Training page to generate its feature schema.</p>
                   </div>
                 )}
 
@@ -297,9 +340,9 @@ export default function PredictionPage() {
                       </div>
 
                       {result.confidence !== undefined && (
-                        <div className="space-y-2">
+                        <div className="space-y-2 mb-6">
                           <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-ink-400">
-                            <span>Confidence</span>
+                            <span>Predicted Class Probability</span>
                             <span className="text-primary-600">{(result.confidence * 100).toFixed(1)}%</span>
                           </div>
                           <div className="h-3 rounded-full bg-ink-200 dark:bg-ink-800 overflow-hidden">
@@ -313,10 +356,24 @@ export default function PredictionPage() {
                         </div>
                       )}
 
-                      <div className="mt-10 p-4 rounded-2xl bg-white/50 dark:bg-ink-900/50 border border-ink-100 dark:border-ink-800 text-[10px] text-left font-mono text-ink-500">
+                      {result.probabilities && (
+                        <div className="text-left mb-6 space-y-1 bg-ink-50 dark:bg-ink-800/50 p-3 rounded-xl border border-ink-100 dark:border-ink-700">
+                          <p className="text-[10px] font-bold text-ink-400 uppercase mb-1">Class Probabilities</p>
+                          {Object.entries(result.probabilities).map(([cls, prob]) => (
+                            <div key={cls} className="flex justify-between text-xs font-mono">
+                              <span className="truncate max-w-[140px]">{cls}</span>
+                              <span className="font-bold">{(prob * 100).toFixed(1)}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-6 p-4 rounded-2xl bg-white/50 dark:bg-ink-900/50 border border-ink-100 dark:border-ink-800 text-[10px] text-left font-mono text-ink-500">
                         $ Inference completed successfully<br/>
-                        $ Latency: 42ms<br/>
-                        $ Device: CPU (Optimized)
+                        $ Model Version: v{result.modelVersion || 1}<br/>
+                        $ Model ID: {modelId.slice(-8)}<br/>
+                        {result.latencyMs !== undefined && <>$ Latency: {result.latencyMs}ms<br/></>}
+                        $ Status: Active Model Artifact
                       </div>
                     </motion.div>
                   )}
@@ -333,7 +390,7 @@ export default function PredictionPage() {
               <input
                 ref={batchFileRef}
                 type="file"
-                accept=".csv,.json"
+                accept=".csv"
                 className="hidden"
                 onChange={handleBatchFileChange}
               />
@@ -345,55 +402,58 @@ export default function PredictionPage() {
                 <div className="mx-auto h-20 w-20 rounded-3xl bg-white dark:bg-ink-900 flex items-center justify-center text-ink-300 group-hover:text-primary-600 group-hover:scale-110 transition-all shadow-sm mb-4">
                   <Upload className="h-10 w-10" />
                 </div>
-                <p className="font-bold text-xl">{batchFile?.name || 'Choose CSV or JSON data'}</p>
+                <p className="font-bold text-xl">{batchFile?.name || 'Choose CSV input data'}</p>
                 <p className="text-sm text-ink-500 mt-2">Maximum 100MB per file</p>
               </button>
-              <div className="mt-8 flex flex-col sm:flex-row sm:items-end gap-4">
-                <div className="flex-1">
-                  <Select
-                    label="Target Model"
-                    options={models.map((m) => ({ value: m._id, label: m.name }))}
-                    value={modelId}
-                    onChange={(e) => setModelId(e.target.value)}
-                  />
-                </div>
+
+              <div className="mt-6 space-y-4">
+                <Select
+                  label="Target Model"
+                  options={models.map((m) => ({ value: m._id, label: `${m.name} (${m.algorithm})` }))}
+                  value={modelId}
+                  onChange={(e) => setModelId(e.target.value)}
+                />
+
                 <Button
-                  className="py-2.5"
+                  className="w-full py-5"
+                  disabled={!batchFile || batchLoading}
                   leftIcon={batchLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-                  disabled={batchLoading || !batchFile}
                   onClick={predictBatch}
                 >
-                  {batchLoading ? 'Processing...' : 'Run Batch Prediction'}
+                  {batchLoading ? 'Processing Batch Inference...' : 'Run Batch Prediction'}
                 </Button>
-              </div>
-              {batchPredictions.length > 0 && (
-                <div className="mt-6 rounded-2xl bg-ink-50 dark:bg-ink-900/50 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold">{batchPredictions.length} predictions generated</p>
-                    <Button size="sm" variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={downloadBatchPredictions}>
-                      Download JSON
-                    </Button>
+
+                {batchPredictions.length > 0 && (
+                  <div className="mt-6 p-4 rounded-2xl bg-success-500/10 border border-success-500/20">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-bold text-success-700 dark:text-success-300">
+                        Generated {batchPredictions.length} actual model predictions
+                      </p>
+                      <Button size="sm" variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={downloadBatchPredictions}>
+                        Download CSV
+                      </Button>
+                    </div>
+                    <div className="mt-3 max-h-48 overflow-auto rounded-xl bg-white dark:bg-ink-900 p-3 font-mono text-xs border border-ink-100 dark:border-ink-800">
+                      <div className="font-bold border-b pb-1 mb-1 text-ink-400">Preview (First 10 rows):</div>
+                      {batchPredictions.slice(0, 10).map((p, idx) => (
+                        <div key={idx} className="py-0.5">Row {idx + 1}: <span className="text-primary-600 font-bold">{String(p)}</span></div>
+                      ))}
+                    </div>
                   </div>
-                  <pre className="mt-3 max-h-48 overflow-auto text-xs">{JSON.stringify(batchPredictions.slice(0, 10), null, 2)}</pre>
-                </div>
-              )}
+                )}
+              </div>
             </Card>
           </motion.div>
         )}
 
         {tab === 'history' && (
           <motion.div key="history" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-            <Card className="overflow-hidden">
-              <DataTable
-                data={history}
-                columns={historyColumns}
-                toolbar={<Button size="sm" variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={() => toast('Exporting prediction logs...')}>Export Execution History</Button>}
-              />
-              {history.length === 0 && (
-                <div className="text-center py-12 opacity-50">
-                  <History className="h-12 w-12 mx-auto mb-2" />
-                  <p>No execution history recorded</p>
-                </div>
+            <Card>
+              <h3 className="font-bold text-ink-900 dark:text-ink-50 mb-4">Prediction Execution History</h3>
+              {history.length > 0 ? (
+                <DataTable data={history} columns={historyColumns} />
+              ) : (
+                <EmptyState title="No Predictions Yet" description="Execute single or batch predictions to build execution logs." />
               )}
             </Card>
           </motion.div>

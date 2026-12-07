@@ -147,24 +147,10 @@ exports.applyPreprocessing = async (userId, projectId, datasetId, config) => {
 
   try {
     const absolutePath = resolveFilePath(dataset.filePath);
-    let result;
-    try {
-      result = await pythonClient.post('/api/v1/preprocessing/apply', {
-        filePath: absolutePath,
-        config
-      });
-    } catch (pythonErr) {
-      console.warn('Python service apply failed, running local fallback:', pythonErr.message);
-      const parsed = parseLocalPreprocessingPreview(absolutePath);
-      result = {
-        filePath: dataset.filePath,
-        row_count: parsed.row_count,
-        column_types: (parsed.numeric_columns || []).reduce((acc, col) => {
-          acc[col] = 'numeric';
-          return acc;
-        }, {})
-      };
-    }
+    const result = await pythonClient.post('/api/v1/preprocessing/apply', {
+      filePath: absolutePath,
+      config
+    });
 
     // Create a new dataset record for the preprocessed file
     const newDataset = await datasetRepository.create({

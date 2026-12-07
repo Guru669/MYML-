@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { PageHeader, Card, Select, BarChartCard, ScatterChartCard, LineChartCard, Button, Badge, EmptyState } from '../../components/ui';
 import api from '../../services/api';
-import { cn } from '../../utils';
+import { cn, exportToCSV, exportToDoc } from '../../utils';
 
 const chartTypes = [
   { id: 'histogram', label: 'Distribution', icon: BarChart2 },
@@ -116,6 +116,36 @@ export default function VisualizationPage() {
     toast.success('Visual artifact pinned to workspace');
   };
 
+  const exportChartData = () => {
+    if (!chartData) return toast.error('No visualization data loaded');
+    const selectedDataset = datasets.find(d => d._id === datasetId);
+
+    if (activeType === 'histogram' && Array.isArray(chartData)) {
+      const rows = chartData.map((r: any) => [r.bin || r.x || '', r.count || r.y || 0]);
+      exportToCSV(`${selectedDataset?.name || 'Chart'}_Distribution`, ['Bin / Value', 'Frequency'], rows);
+      toast.success('Exported distribution data as CSV');
+    } else if (activeType === 'heatmap' && Array.isArray(chartData)) {
+      const features = chartData.map((r: any) => r.feature);
+      const headers = ['Feature', ...features];
+      const rows = chartData.map((row: any) => [row.feature, ...features.map((f: string) => row[f])]);
+      exportToCSV(`${selectedDataset?.name || 'Chart'}_Correlation_Matrix`, headers, rows);
+      toast.success('Exported correlation matrix as CSV');
+    } else {
+      exportToDoc(`${selectedDataset?.name || 'Chart'}_Visualization_Report`, `Analytics Report: ${selectedDataset?.name}`, `Chart Type: ${activeType}`, [
+        {
+          title: 'Visualization Details',
+          type: 'kv',
+          data: {
+            'Dataset': selectedDataset?.name || datasetId,
+            'Chart Type': activeType,
+            'Timestamp': new Date().toLocaleString()
+          }
+        }
+      ]);
+      toast.success('Exported visualization report as Word DOC');
+    }
+  };
+
   const renderChart = (isLarge = false) => {
     if (chartLoading) return <div className="h-64 flex flex-col items-center justify-center text-primary-500"><Loader2 className="h-10 w-10 animate-spin mb-2" /><p className="text-xs font-bold uppercase tracking-widest">Processing Tensors...</p></div>;
     if (!chartData) return <div className="h-64 flex flex-col items-center justify-center text-ink-300"><AlertCircle className="h-10 w-10 mb-2" /><p>No valid data for this view</p></div>;
@@ -145,7 +175,7 @@ export default function VisualizationPage() {
               className="w-64"
             />
             <Button variant="outline" leftIcon={<Star className="h-4 w-4" />} onClick={saveChart}>Pin View</Button>
-            <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={() => toast.success('Buffer exported')}>Export</Button>
+            <Button variant="outline" leftIcon={<Download className="h-4 w-4" />} onClick={exportChartData}>Export</Button>
           </div>
         }
       />

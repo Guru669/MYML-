@@ -38,27 +38,21 @@ async def analyze(request: AnalyzeRequest):
 @router.post("/compare")
 async def compare(request: CompareRequest):
     df = load(request.file_path)
-
-    # Drop rows with NaN in target
     df = df.dropna(subset=[request.target_column])
 
     from sklearn.model_selection import train_test_split
     from sklearn.preprocessing import LabelEncoder
+    from core.preprocessing.encoders import encode_categorical_features
 
-    # Prepare data
     X = df.drop(columns=[request.target_column])
     y = df[request.target_column]
 
-    # Simple Imputation
     X = X.fillna(X.mean(numeric_only=True))
     for col in X.select_dtypes(include=['object', 'category']):
         X[col] = X[col].fillna(X[col].mode()[0] if not X[col].mode().empty else "missing")
 
-    # Handle categorical encoding
-    from core.preprocessing.encoders import encode_categorical_features
     X_encoded, encoders = encode_categorical_features(X, strategy="onehot")
 
-    # Encode target if categorical
     if y.dtype == "object" or str(y.dtype) == "category":
         le = LabelEncoder()
         y_encoded = le.fit_transform(y.astype(str))
@@ -66,7 +60,6 @@ async def compare(request: CompareRequest):
         y_encoded = y
         le = None
 
-    # Split data
     X_train, X_test, y_train, y_test = train_test_split(
         X_encoded, y_encoded, test_size=request.test_size, random_state=42
     )
@@ -103,8 +96,13 @@ async def train(request: TrainRequest):
         "label_encoder": result.get("label_encoder"),
         "feature_encoders": result.get("feature_encoders"),
         "feature_names": result.get("feature_columns"),
+        "raw_feature_names": result.get("raw_feature_names"),
+        "feature_schema": result.get("feature_schema"),
         "encoding_strategy": result.get("encoding_strategy"),
-        "task_type": result["task_type"]
+        "task_type": result["task_type"],
+        "target_column": result.get("target_column"),
+        "num_means": result.get("num_means"),
+        "cat_modes": result.get("cat_modes")
     })
 
     return TrainResponse(

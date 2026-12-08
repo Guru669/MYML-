@@ -1,0 +1,42 @@
+services:
+  # -------------------------------------------------------------
+  # 1. Python ML Service (FastAPI)
+  # -------------------------------------------------------------
+  - type: web
+    name: myml-python-service
+    env: python
+    region: oregon
+    plan: free
+    rootDir: python-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+
+  # -------------------------------------------------------------
+  # 2. Node.js Express Backend
+  # -------------------------------------------------------------
+  - type: web
+    name: myml-backend
+    env: node
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: FRONTEND_URL
+        value: https://myml.gp3411349.workers.dev
+      - key: PYTHON_SERVICE_URL
+        fromService:
+          type: web
+          name: myml-python-service
+          property: hostport
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true

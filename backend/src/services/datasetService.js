@@ -91,7 +91,7 @@ exports.uploadAndValidate = async (userId, projectId, file) => {
     projectId: targetProjectId,
     ownerId: userId,
     name: file.originalname,
-    filePath: stored.path,
+    filePath: result.file_path || stored.path,
     rowCount: result.row_count,
     columns: Object.keys(result.column_types || {}),
     qualityScore: Math.round((result.quality_score || 0) * 100),

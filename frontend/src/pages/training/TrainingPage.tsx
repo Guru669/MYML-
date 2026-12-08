@@ -316,23 +316,31 @@ export default function TrainingPage() {
             </div>
           </Card>
 
-          {recommendation?.recommended_algorithm && (
+          {(analyzing || recommendation?.recommended_algorithm) && (
             <Card className="bg-primary-500/10 border-primary-500/30">
               <div className="flex items-start gap-3">
                 <Sparkles className="h-5 w-5 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
-                <div>
+                <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-black uppercase tracking-widest text-primary-600 dark:text-primary-400">
                       AI Smart Recommendation
                     </span>
-                    {analyzing && <Loader2 className="h-3 w-3 animate-spin text-primary-600" />}
+                    {analyzing && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-600 dark:text-primary-400" />}
                   </div>
-                  <p className="text-sm font-bold text-ink-900 dark:text-ink-50 mt-1">
-                    Suggested: {algoMetadata[recommendation.recommended_algorithm]?.label || recommendation.recommended_algorithm}
-                  </p>
-                  <p className="text-xs text-ink-600 dark:text-ink-400 mt-1 leading-relaxed">
-                    {recommendation.reason}
-                  </p>
+                  {analyzing && !recommendation ? (
+                    <p className="text-xs text-ink-500 dark:text-ink-400 mt-1.5 animate-pulse">
+                      Analyzing dataset parameters to suggest optimal ML algorithm...
+                    </p>
+                  ) : recommendation?.recommended_algorithm ? (
+                    <>
+                      <p className="text-sm font-bold text-ink-900 dark:text-ink-50 mt-1">
+                        Suggested: {algoMetadata[recommendation.recommended_algorithm]?.label || recommendation.recommended_algorithm}
+                      </p>
+                      <p className="text-xs text-ink-600 dark:text-ink-400 mt-1 leading-relaxed">
+                        {recommendation.reason}
+                      </p>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </Card>

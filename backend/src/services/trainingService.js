@@ -23,7 +23,11 @@ exports.compareAlgorithms = async (userId, filePath, algorithms, targetColumn, t
 
 exports.analyzeDataset = async (userId, datasetId, targetColumn) => {
   const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) throw new Error('Dataset not found or access denied');
+  if (!dataset) {
+    const error = new Error('Dataset not found or access denied');
+    error.statusCode = 404;
+    throw error;
+  }
 
   const absolutePath = resolveFilePath(dataset.filePath);
   return await pythonClient.post('/api/v1/training/analyze', {

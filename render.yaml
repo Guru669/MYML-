@@ -24,7 +24,11 @@ services:
     name: myml-backend
     env: node
     region: oregon
-    plan: free
+    plan: 0.5c-512mb
+    disk:
+      name: myml-backend-uploads
+      mountPath: /opt/render/project/src/backend/uploads
+      sizeGB: 1
     buildCommand: cd backend && npm install
     startCommand: cd backend && node server.js
     envVars:

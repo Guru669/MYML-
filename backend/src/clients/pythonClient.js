@@ -11,38 +11,57 @@ const client = axios.create({
   timeout: 300000, // Increased to 5 minutes for heavy ML tasks
 });
 
+async function requestWithRetry(fn, retries = 2, delayMs = 3000) {
+  try {
+    return await fn();
+  } catch (error) {
+    const isNetworkOrColdStart = !error.response || [502, 503, 504].includes(error.response?.status);
+    if (retries > 0 && isNetworkOrColdStart) {
+      console.warn(`Python ML service waking up or temporary network error (${error.message}). Retrying in ${delayMs}ms...`);
+      await new Promise(res => setTimeout(res, delayMs));
+      return requestWithRetry(fn, retries - 1, delayMs * 2);
+    }
+    throw error;
+  }
+}
+
 module.exports = {
   post: async (path, data) => {
-    try {
-      const response = await client.post(path, data);
-      return response.data;
-    } catch (error) {
-      console.error('Python client error:', error.message);
-      if (error.response) {
-        console.error('Python service response:', error.response.status, error.response.data);
-        // Preserve the error structure from Python service
-        const message = error.response.data?.error || error.response.data?.detail || error.message;
-        const errorObj = new Error(message);
-        errorObj.response = error.response;
-        errorObj.statusCode = error.response.status;
-        throw errorObj;
+    return requestWithRetry(async () => {
+      try {
+        const response = await client.post(path, data);
+        return response.data;
+      } catch (error) {
+        console.error(`Python client POST ${path} error:`, error.message);
+        if (error.response) {
+          console.error('Python service response:', error.response.status, error.response.data);
+          const message = error.response.data?.error || error.response.data?.detail || error.message;
+          const errorObj = new Error(message);
+          errorObj.response = error.response;
+          errorObj.statusCode = error.response.status;
+          throw errorObj;
+        }
+        throw error;
       }
-      throw error;
-    }
+    });
   },
   get: async (path, params) => {
-    try {
-      const response = await client.get(path, { params });
-      return response.data;
-    } catch (error) {
-      console.error('Python client error:', error.message);
-      if (error.response) {
-        console.error('Python service response:', error.response.status, error.response.data);
-        const errorObj = new Error(error.response.data?.error || error.message);
-        errorObj.response = error.response;
-        throw errorObj;
+    return requestWithRetry(async () => {
+      try {
+        const response = await client.get(path, { params });
+        return response.data;
+      } catch (error) {
+        console.error(`Python client GET ${path} error:`, error.message);
+        if (error.response) {
+          console.error('Python service response:', error.response.status, error.response.data);
+          const message = error.response.data?.error || error.response.data?.detail || error.message;
+          const errorObj = new Error(message);
+          errorObj.response = error.response;
+          errorObj.statusCode = error.response.status;
+          throw errorObj;
+        }
+        throw error;
       }
-      throw error;
-    }
+    });
   },
 };

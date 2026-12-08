@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, HTTPException
 import os
 import requests
+import json
 from typing import Optional
 
 router = APIRouter()
@@ -57,7 +58,7 @@ async def chat(message: str = Body(..., embed=True), context: Optional[dict] = B
 @router.post("/recommend")
 async def recommend(dataset_profile: dict = Body(...), problem_type: str = Body(...)):
     if not GROQ_API_KEY:
-        return {"error": "Missing API Key"}, 500
+        raise HTTPException(status_code=503, detail="AI recommendations are not configured (missing GROQ_API_KEY)")
 
     prompt = f"""
     Analyze the following dataset profile and recommend the best machine learning algorithms for a {problem_type} task.
@@ -99,7 +100,11 @@ async def recommend(dataset_profile: dict = Body(...), problem_type: str = Body(
         response.raise_for_status()
         data = response.json()
         content = data["choices"][0]["message"]["content"]
-        import json
-        return json.loads(content)
-    except Exception as e:
-        return {"error": str(e)}, 500
+        result = json.loads(content)
+        if not isinstance(result, dict) or not isinstance(result.get("algorithms"), list):
+            raise HTTPException(status_code=502, detail="AI provider returned an invalid recommendations response")
+        return result
+    except HTTPException:
+        raise
+    except (requests.RequestException, json.JSONDecodeError, KeyError, IndexError, TypeError) as e:
+        raise HTTPException(status_code=502, detail=f"AI recommendation request failed: {e}") from e

@@ -22,7 +22,15 @@ interface Algorithm {
   pros: string[];
   cons: string[];
   score: number;
-  recommended: boolean;
+  recommended?: boolean;
+}
+
+interface Dataset {
+  _id: string;
+  name: string;
+  rowCount?: number;
+  columns?: string[];
+  qualityScore?: number;
 }
 
 const PROBLEM_TYPES: { id: ProblemType; label: string; icon: typeof Target; desc: string }[] = [
@@ -41,9 +49,27 @@ const getAlgoIcon = (name: string) => {
   return Brain;
 };
 
+function isAlgorithm(value: unknown): value is Algorithm {
+  if (typeof value !== 'object' || value === null) return false;
+  const algorithm = value as Record<string, unknown>;
+  return typeof algorithm.name === 'string'
+    && typeof algorithm.category === 'string'
+    && typeof algorithm.accuracy === 'number'
+    && typeof algorithm.trainTime === 'string'
+    && (algorithm.interpretability === 'High'
+      || algorithm.interpretability === 'Medium'
+      || algorithm.interpretability === 'Low')
+    && typeof algorithm.bestFor === 'string'
+    && Array.isArray(algorithm.pros)
+    && algorithm.pros.every((item) => typeof item === 'string')
+    && Array.isArray(algorithm.cons)
+    && algorithm.cons.every((item) => typeof item === 'string')
+    && typeof algorithm.score === 'number';
+}
+
 export default function RecommendationPage() {
-  const [datasets, setDatasets] = useState<any[]>([]);
-  const [selectedDataset, setSelectedDataset] = useState<any | null>(null);
+  const [datasets, setDatasets] = useState<Dataset[]>([]);
+  const [selectedDataset, setSelectedDataset] = useState<Dataset | null>(null);
   const [problemType, setProblemType] = useState<ProblemType>('classification');
   const [analyzed, setAnalyzed] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -75,12 +101,14 @@ export default function RecommendationPage() {
         datasetId: selectedDataset._id,
         problemType
       });
-      // The Python service returns the JSON directly, or wrapped in a key.
-      // Based on my implementation, it returns the JSON object from Groq.
-      // I told Groq to return an array, but with response_format: json_object,
-      // it might wrap it. I'll check and adapt.
-      const data = res.data.algorithms || res.data;
-      setRecommendations(Array.isArray(data) ? data : []);
+      const data = res.data?.algorithms;
+      if (!Array.isArray(data) || !data.every(isAlgorithm)) {
+        throw new Error('AI service returned invalid recommendation data');
+      }
+      setRecommendations(data.map((algorithm, index) => ({
+        ...algorithm,
+        recommended: algorithm.recommended || index === 0,
+      })));
       setAnalyzed(true);
       setSelectedAlgo(null);
       toast.success('AI Analysis complete — recommendations ready');

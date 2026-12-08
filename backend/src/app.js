@@ -30,7 +30,7 @@ const uploadsPath = path.resolve(__dirname, '../uploads');
 if (!fs.existsSync(uploadsPath)) {
   fs.mkdirSync(uploadsPath, { recursive: true });
 }
-app.use('/uploads', express.static(uploadsPath));
+app.use('/uploads', cors(), express.static(uploadsPath));
 
 // Public — no auth
 app.use('/api/public', require('./routes/public/landingRoutes'));

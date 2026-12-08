@@ -35,10 +35,7 @@ services:
       - key: FRONTEND_URL
         value: https://myml.gp3411349.workers.dev
       - key: PYTHON_SERVICE_URL
-        fromService:
-          type: web
-          name: myml-python-service
-          property: hostport
+        value: https://myml-python-service.onrender.com
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET

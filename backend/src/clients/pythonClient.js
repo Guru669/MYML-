@@ -1,8 +1,13 @@
 const axios = require('axios');
 const { PYTHON_SERVICE_URL } = require('../config/env');
 
+const configuredServiceUrl = (PYTHON_SERVICE_URL || 'http://localhost:8000').trim();
+const baseURL = /^[a-z][a-z\d+.-]*:\/\//i.test(configuredServiceUrl)
+  ? configuredServiceUrl
+  : `http://${configuredServiceUrl}`;
+
 const client = axios.create({
-  baseURL: PYTHON_SERVICE_URL || 'http://localhost:8000',
+  baseURL,
   timeout: 300000, // Increased to 5 minutes for heavy ML tasks
 });
 

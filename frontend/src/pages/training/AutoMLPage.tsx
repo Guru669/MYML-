@@ -61,6 +61,8 @@ export default function AutoMLPage() {
         projectId: 'all',
         datasetId,
         config: { targetColumn }
+      }, {
+        timeout: 330000
       });
 
       if (res.data.leaderboard && res.data.leaderboard.length > 0) {
@@ -71,7 +73,10 @@ export default function AutoMLPage() {
       }
     } catch (err: any) {
       console.error(err);
-      toast.error(err.response?.data?.error || 'AutoML kernel execution failed');
+      const message = err.code === 'ECONNABORTED'
+        ? 'AutoML took too long. Try a smaller dataset or fewer features.'
+        : err.response?.data?.error || 'AutoML kernel execution failed';
+      toast.error(message);
     } finally {
       setRunning(false);
     }

@@ -15,7 +15,9 @@ async function requestWithRetry(fn, retries = 2, delayMs = 3000) {
   try {
     return await fn();
   } catch (error) {
-    const isNetworkOrColdStart = !error.response || [502, 503, 504].includes(error.response?.status);
+    const isTimeout = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT';
+    const isNetworkOrColdStart =
+      (!error.response && !isTimeout) || [502, 503, 504].includes(error.response?.status);
     if (retries > 0 && isNetworkOrColdStart) {
       console.warn(`Python ML service waking up or temporary network error (${error.message}). Retrying in ${delayMs}ms...`);
       await new Promise(res => setTimeout(res, delayMs));

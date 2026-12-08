@@ -31,7 +31,11 @@ exports.getChatHistory = async (userId, projectId) => {
 
 exports.getRecommendations = async (userId, datasetId, problemType) => {
   const dataset = await require('../repositories/datasetRepository').findByIdAndOwner(datasetId, userId);
-  if (!dataset) throw new Error('Dataset not found');
+  if (!dataset) {
+    const error = new Error('Dataset not found');
+    error.statusCode = 404;
+    throw error;
+  }
 
   const profile = {
     name: dataset.name,

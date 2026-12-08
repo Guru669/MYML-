@@ -5,7 +5,11 @@ const { resolveFilePath } = require('../utils/resolvePath');
 
 exports.getVisualizationData = async (userId, datasetId, type, config) => {
   const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) throw new Error('Dataset not found');
+  if (!dataset) {
+    const error = new Error('Dataset not found');
+    error.statusCode = 404;
+    throw error;
+  }
 
   const absolutePath = resolveFilePath(dataset.filePath);
   const configStr = config ? JSON.stringify(config) : '{}';

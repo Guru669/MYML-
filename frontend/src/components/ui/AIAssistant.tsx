@@ -39,10 +39,16 @@ export function AIAssistant() {
 
     try {
       const res = await api.post('/assistant/ask', { message: text });
-      const aiMsg: Message = { id: `a-${Date.now()}`, role: 'assistant', text: res.data.response };
+      const responseText = res.data?.response || res.data?.message || 'No response from assistant.';
+      const aiMsg: Message = { id: `a-${Date.now()}`, role: 'assistant', text: responseText };
       setMessages((p) => [...p, aiMsg]);
-    } catch (err) {
-      const errorMsg: Message = { id: `e-${Date.now()}`, role: 'assistant', text: 'I am sorry, I am having trouble connecting to my brain right now.' };
+    } catch (err: any) {
+      console.error('AI Assistant error:', err);
+      const serverErr = err?.response?.data?.error || err?.response?.data?.message || err?.message;
+      const fallbackText = serverErr
+        ? `Error: ${serverErr}`
+        : 'I am sorry, I am having trouble connecting to my brain right now. Please verify backend & Python service deployment.';
+      const errorMsg: Message = { id: `e-${Date.now()}`, role: 'assistant', text: fallbackText };
       setMessages((p) => [...p, errorMsg]);
     } finally {
       setTyping(false);

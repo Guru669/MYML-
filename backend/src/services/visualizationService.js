@@ -22,7 +22,9 @@ exports.getVisualizationData = async (userId, datasetId, type, config) => {
     if (err.response) {
       console.error('Python service response:', err.response.data);
       const message = err.response.data?.error || err.response.data?.detail || 'Visualization service failed';
-      throw new Error(message);
+      const error = new Error(message);
+      error.statusCode = err.response.status;
+      throw error;
     }
     throw new Error('Failed to compute visualization data: ' + err.message);
   }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
@@ -93,7 +94,10 @@ export default function VisualizationPage() {
           const payload = res.data?.data || res.data;
           setChartData(payload);
         } catch (err) {
-          toast.error('Visualization engine failed for this set');
+          const message = axios.isAxiosError(err)
+            ? err.response?.data?.error || err.response?.data?.detail || err.message
+            : err instanceof Error ? err.message : 'Visualization engine failed for this set';
+          toast.error(message);
           setChartData(null);
         } finally {
           setChartLoading(false);
@@ -148,7 +152,7 @@ export default function VisualizationPage() {
 
   const renderChart = (isLarge = false) => {
     if (chartLoading) return <div className="h-64 flex flex-col items-center justify-center text-primary-500"><Loader2 className="h-10 w-10 animate-spin mb-2" /><p className="text-xs font-bold uppercase tracking-widest">Processing Tensors...</p></div>;
-    if (!chartData) return <div className="h-64 flex flex-col items-center justify-center text-ink-300"><AlertCircle className="h-10 w-10 mb-2" /><p>No valid data for this view</p></div>;
+    if (!chartData || (Array.isArray(chartData) && chartData.length === 0)) return <div className="h-64 flex flex-col items-center justify-center text-ink-300"><AlertCircle className="h-10 w-10 mb-2" /><p>No valid data for this view</p></div>;
 
     if (activeType === 'histogram') return <BarChartCard data={chartData} xKey="bin" bars={[{ key: 'count', name: 'Frequency', color: '#2563eb' }]} height={isLarge ? 500 : 350} />;
     if (activeType === 'scatter') return <ScatterChartCard data={chartData} xKey="x" yKey="y" height={isLarge ? 500 : 350} />;

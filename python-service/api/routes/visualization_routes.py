@@ -1,8 +1,9 @@
 # api/routes/visualization_routes.py
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from core.dataset import loader
 import pandas as pd
 import json
+import math
 
 router = APIRouter()
 
@@ -12,7 +13,13 @@ async def get_visualization_data(
     type: str,
     config: str = "{}"
 ):
-    df = loader.load(file_path)
+    try:
+        df = loader.load(file_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Dataset file not found: {exc}. Please re-upload the dataset."
+        ) from exc
     conf = json.loads(config)
 
     if type == "histogram":
@@ -31,12 +38,18 @@ async def get_visualization_data(
         return sample.rename(columns={x: "x", y: "y"}).to_dict(orient="records")
 
     if type == "heatmap":
-        corr = df.select_dtypes(include="number").corr().round(2)
+        numeric_df = df.select_dtypes(include="number")
+        if numeric_df.empty:
+            return []
+
+        corr = numeric_df.corr().round(2)
         # Convert to records format suitable for heatmap UI
         records = []
         for i, feature in enumerate(corr.index):
             row = {"feature": feature}
-            row.update(corr.iloc[i].to_dict())
+            for column, value in corr.iloc[i].items():
+                value = float(value)
+                row[column] = value if math.isfinite(value) else None
             records.append(row)
         return records
 

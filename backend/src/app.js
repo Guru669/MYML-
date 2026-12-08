@@ -24,7 +24,13 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json());
-app.use('/uploads', express.static('uploads'));
+const path = require('path');
+const fs = require('fs');
+const uploadsPath = path.resolve(__dirname, '../uploads');
+if (!fs.existsSync(uploadsPath)) {
+  fs.mkdirSync(uploadsPath, { recursive: true });
+}
+app.use('/uploads', express.static(uploadsPath));
 
 // Public — no auth
 app.use('/api/public', require('./routes/public/landingRoutes'));
@@ -49,9 +55,6 @@ app.use('/api/workflows', requireAuth, require('./routes/workflowRoutes'));
 app.use('/api/python-lab', requireAuth, require('./routes/pythonLabRoutes'));
 app.use('/api/assistant', requireAuth, require('./routes/assistantRoutes'));
 app.use('/api/reports', requireAuth, require('./routes/reportRoutes'));
-app.use('/api/users', requireAuth, require('./routes/userRoutes'));
-const path = require('path');
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use(errorHandler); // must be last
 

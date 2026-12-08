@@ -1,21 +1,24 @@
- const assistantRepository = require('../repositories/assistantRepository');
+const mongoose = require('mongoose');
+const assistantRepository = require('../repositories/assistantRepository');
 const llmService = require('./llmService');
 const projectRepository = require('../repositories/projectRepository');
 
 exports.ask = async (userId, projectId, message) => {
   let context = {};
-  if (projectId) {
-    const project = await projectRepository.findByIdAndOwner(projectId, userId);
+  const validProjectId = (projectId && mongoose.Types.ObjectId.isValid(projectId)) ? projectId : null;
+
+  if (validProjectId) {
+    const project = await projectRepository.findByIdAndOwner(validProjectId, userId);
     context = { project };
   }
 
   const result = await llmService.chat(message, context);
 
   await assistantRepository.create({
-    projectId,
+    projectId: validProjectId,
     ownerId: userId,
     message,
-    response: result.response,
+    response: result.response || result.message || 'No response',
     context
   });
 

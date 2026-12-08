@@ -8,8 +8,21 @@ const { FRONTEND_URL } = require('./config/env');
 
 const app = express();
 
-app.use(helmet());
-app.use(cors({ origin: FRONTEND_URL, credentials: true }));
+const allowedOrigins = FRONTEND_URL
+  ? FRONTEND_URL.split(',').map(url => url.trim())
+  : ['http://localhost:5173', 'http://localhost:3000', 'https://myml.gp3411349.workers.dev'];
+
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      callback(null, true);
+    } else {
+      callback(null, true);
+    }
+  },
+  credentials: true
+}));
 app.use(express.json());
 app.use('/uploads', express.static('uploads'));
 

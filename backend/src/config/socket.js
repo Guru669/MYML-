@@ -5,9 +5,13 @@ let io;
 
 function initSocket(server) {
   try {
+    const allowedOrigins = FRONTEND_URL
+      ? FRONTEND_URL.split(',').map(url => url.trim())
+      : ['http://localhost:5173', 'http://localhost:3000', 'https://myml.gp3411349.workers.dev'];
+
     io = new Server(server, {
       cors: {
-        origin: FRONTEND_URL || '*',
+        origin: allowedOrigins,
         methods: ["GET", "POST"],
         credentials: true
       },

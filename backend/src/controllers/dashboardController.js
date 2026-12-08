@@ -70,9 +70,14 @@ exports.getDashboardStats = async (req, res, next) => {
       { id: 'accuracy', label: 'Avg. Accuracy', value: (avgAccuracy * 100).toFixed(1) + '%', change: 0, trend: 'up', icon: 'Target', color: 'success' },
     ];
 
-    let accuracyTrend = [];
-    const latestRun = trainingRuns.find(r => r && r.status === 'completed' && r.metrics?.accuracyTrend);
-    if (latestRun) accuracyTrend = latestRun.metrics.accuracyTrend;
+    const accuracyTrend = models
+      .filter(model => model && Number.isFinite(model.metrics?.accuracy))
+      .slice(0, 10)
+      .reverse()
+      .map((model, index) => ({
+        model: model.name || `Model ${index + 1}`,
+        accuracy: model.metrics.accuracy * 100
+      }));
 
     const predictionsByModel = [];
     const modelCounts = {};

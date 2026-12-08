@@ -96,7 +96,7 @@ export function AreaChartCard({ data, xKey, areas }: any) {
         <Tooltip content={<ThemedTooltip />} />
         <Legend />
         {areas.map((a: any, i: number) => (
-          <Area key={a.key} type="monotone" dataKey={a.key} name={a.name} stroke={a.color || CHART_COLORS[i]} strokeWidth={2} fill={`url(#grad-${a.key})`} />
+          <Area key={a.key} type="monotone" dataKey={a.key} name={a.name} stroke={a.color || CHART_COLORS[i]} strokeWidth={2} fill={`url(#grad-${a.key})`} dot={data.length === 1 ? { r: 4 } : false} />
         ))}
       </AreaChart>
     </ResponsiveContainer>

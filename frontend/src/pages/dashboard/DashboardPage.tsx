@@ -213,13 +213,13 @@ export default function DashboardPage() {
           {accuracyTrend.length > 0 ? (
             <AreaChartCard
               data={accuracyTrend}
-              xKey="epoch"
-              areas={[{ key: 'train', name: 'Train', color: '#2563eb' }, { key: 'val', name: 'Validation', color: '#7c3aed' }]}
+              xKey="model"
+              areas={[{ key: 'accuracy', name: 'Accuracy', color: '#2563eb' }]}
             />
           ) : (
             <div className="flex flex-col items-center justify-center h-64 text-ink-400">
               <TrendingUp className="h-8 w-8 mb-2 opacity-20" />
-              <p>No history</p>
+              <p>Train a classification model to see accuracy history</p>
             </div>
           )}
         </ChartCard>

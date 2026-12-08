@@ -7,7 +7,7 @@ import {
   Lightbulb, FileText, Boxes, Database, Sparkles, HardDrive, Cpu,
   Rocket,
 } from 'lucide-react';
-import { PageHeader, Card, Badge, ChartCard, AreaChartCard, PieChartCard } from '../../components/ui';
+import { PageHeader, Card, Badge, Button, ChartCard, AreaChartCard, PieChartCard } from '../../components/ui';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { formatRelative, cn } from '../../utils';
@@ -23,7 +23,7 @@ const colorMap: Record<string, string> = {
   success: 'from-success-500/20 to-success-500/5 text-success-600 dark:text-success-400',
 };
 
-const STORAGE_TOTAL = 100;
+const STORAGE_TOTAL = 1;
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -65,10 +65,12 @@ export default function DashboardPage() {
     accuracyTrend = [],
     predictionsByModel = [],
     storageUsed = 0,
-    runningJobs = 0
+    runningJobs = 0,
+    latestTrainingRun = null
   } = data || {};
 
   const storagePct = Math.min(100, Math.round((storageUsed / STORAGE_TOTAL) * 100));
+  const datasetCount = Number(stats.find((stat: any) => stat.id === 'datasets')?.value || 0);
 
   const quickActions = [
     { label: 'Upload Dataset', icon: 'Upload', path: '/app/datasets', color: 'primary' },
@@ -161,7 +163,11 @@ export default function DashboardPage() {
             <Badge variant={runningJobs > 0 ? "warning" : "success"} dot>{runningJobs} running</Badge>
           </div>
           <div className="py-8 text-center text-sm text-ink-400">
-            {runningJobs > 0 ? `${runningJobs} model(s) currently training...` : 'No active training jobs'}
+            {runningJobs > 0
+              ? `${runningJobs} model(s) currently training...`
+              : latestTrainingRun
+                ? `Latest run: ${latestTrainingRun.status}${latestTrainingRun.accuracy != null ? ` · Accuracy ${(latestTrainingRun.accuracy * 100).toFixed(1)}%` : ''}`
+                : 'No training runs yet'}
           </div>
         </Card>
 
@@ -204,7 +210,22 @@ export default function DashboardPage() {
               <p className="text-xs text-ink-400">Smart tips</p>
             </div>
           </div>
-          <p className="text-xs text-ink-500">Upload datasets to see insights.</p>
+          {datasetCount > 0 ? (
+            <div className="space-y-3">
+              <p className="text-xs text-ink-500">
+                {datasetCount} dataset{datasetCount === 1 ? '' : 's'} available · Average quality {avgQuality}%.
+              </p>
+              <p className="text-xs text-ink-500">
+                {avgQuality >= 80 ? 'Your data is ready for model training.' : 'Review data quality before training.'}
+              </p>
+              <Button size="sm" variant="outline" onClick={() => navigate('/app/datasets')}>Review datasets</Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-xs text-ink-500">Upload a dataset to generate data-quality insights.</p>
+              <Button size="sm" variant="outline" onClick={() => navigate('/app/datasets')}>Upload dataset</Button>
+            </div>
+          )}
         </Card>
       </div>
 

@@ -78,6 +78,14 @@ exports.getDashboardStats = async (req, res, next) => {
         model: model.name || `Model ${index + 1}`,
         accuracy: model.metrics.accuracy * 100
       }));
+    const latestTrainingRun = trainingRuns[0]
+      ? {
+          status: trainingRuns[0].status,
+          accuracy: Number.isFinite(trainingRuns[0].metrics?.accuracy)
+            ? trainingRuns[0].metrics.accuracy
+            : null
+        }
+      : null;
 
     const predictionsByModel = [];
     const modelCounts = {};
@@ -102,7 +110,8 @@ exports.getDashboardStats = async (req, res, next) => {
       accuracyTrend,
       predictionsByModel,
       storageUsed: getStorageUsed(),
-      runningJobs: trainingRuns.filter(r => r && r.status === 'training').length
+      runningJobs: trainingRuns.filter(r => r && r.status === 'training').length,
+      latestTrainingRun
     });
   } catch (err) {
     console.error('CRITICAL DASHBOARD ERROR:', err);

@@ -333,9 +333,9 @@ export default function PredictionPage() {
                   )}
 
                   {result && (
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center w-full max-w-xs min-w-0">
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center w-full max-w-full min-w-0">
                       <div className="text-[10px] font-bold text-primary-600 uppercase tracking-widest mb-2">Model Prediction</div>
-                      <div className="max-w-full break-words [overflow-wrap:anywhere] text-3xl sm:text-4xl leading-tight font-black text-ink-900 dark:text-ink-50 mb-6 drop-shadow-sm">
+                      <div className="w-full max-w-full min-w-0 break-all text-2xl sm:text-3xl leading-tight font-black text-ink-900 dark:text-ink-50 mb-6 drop-shadow-sm">
                         {result.output}
                       </div>
 

@@ -7,6 +7,7 @@ from utils.validation import validate_target_for_task
 from sklearn.preprocessing import LabelEncoder
 from pydantic import BaseModel
 from typing import Optional
+import numpy as np
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -15,6 +16,23 @@ router = APIRouter()
 class AutoMLRequest(BaseModel):
     filePath: str
     config: Optional[dict] = {}
+
+def _sanitize_obj(obj):
+    if isinstance(obj, dict):
+        return {k: _sanitize_obj(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [_sanitize_obj(v) for v in obj]
+    elif isinstance(obj, (np.integer, np.int64, np.int32)):
+        return int(obj)
+    elif isinstance(obj, (np.floating, np.float64, np.float32)):
+        if np.isnan(obj) or np.isinf(obj):
+            return None
+        return float(obj)
+    elif isinstance(obj, float) and (np.isnan(obj) or np.isinf(obj)):
+        return None
+    elif isinstance(obj, np.ndarray):
+        return _sanitize_obj(obj.tolist())
+    return obj
 
 @router.post("/run")
 async def run_automl(request: AutoMLRequest):
@@ -52,12 +70,14 @@ async def run_automl(request: AutoMLRequest):
         # Encode categorical features
         X_encoded, feature_encoders = encode_categorical_features(X, strategy="onehot")
 
-        # AutoML classification for now
+        # AutoML classification
         le = LabelEncoder()
         y_enc = le.fit_transform(y.astype(str))
 
         result = model_selector.run_automl(X_encoded, y_enc)
-        return result
+        return _sanitize_obj(result)
+    except FileNotFoundError as fnfe:
+        raise HTTPException(status_code=404, detail=f"Dataset file not found: {str(fnfe)}. Please re-upload your dataset.")
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except HTTPException:

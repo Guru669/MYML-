@@ -18,7 +18,11 @@ exports.runAutoML = async (userId, projectId, datasetId, config) => {
   if (!project) throw new Error('Project not found');
 
   const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) throw new Error('Dataset not found');
+  if (!dataset) {
+    const error = new Error('Dataset not found');
+    error.statusCode = 404;
+    throw error;
+  }
 
   const absolutePath = resolveFilePath(dataset.filePath);
   

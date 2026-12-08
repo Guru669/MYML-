@@ -194,12 +194,12 @@ export default function MonitoringPage() {
           </div>
         </Card>
 
-        <Card className="p-6 bg-primary-600 text-white relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <Zap className="h-32 w-32" />
+        <Card className="p-6 bg-primary-600 text-white relative isolate overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 z-0 p-4 opacity-[0.08]">
+            <Zap className="h-20 w-20" />
           </div>
-          <h3 className="font-bold text-lg mb-2 relative z-10">Optimization Tip</h3>
-          <p className="text-sm text-primary-100 mb-6 relative z-10">
+          <h3 className="font-bold text-lg mb-2 pr-20 relative z-10">Optimization Tip</h3>
+          <p className="text-sm text-primary-100 mb-6 pr-20 relative z-10">
             We detected that your model latency increased by 5% in the last hour. Switching to <b>ONNX Runtime</b> could reduce latency by up to 40%.
           </p>
           <Button variant="outline" className="w-full bg-white/10 border-white/20 hover:bg-white/20 text-white relative z-10">

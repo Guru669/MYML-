@@ -39,7 +39,12 @@ export function AIAssistant() {
 
     try {
       const res = await api.post('/assistant/ask', { message: text });
-      const responseText = res.data?.response || res.data?.message || 'No response from assistant.';
+      const responseText =
+        res.data?.response ||
+        res.data?.message ||
+        res.data?.text ||
+        (typeof res.data === 'string' ? res.data : null) ||
+        'I am sorry, I could not generate a response right now.';
       const aiMsg: Message = { id: `a-${Date.now()}`, role: 'assistant', text: responseText };
       setMessages((p) => [...p, aiMsg]);
     } catch (err: any) {

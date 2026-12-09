@@ -111,9 +111,11 @@ export default function DigitalTwinPage() {
   }, [selectedDataset, targetColumn]);
 
   useEffect(() => {
-    if (features.length && !features.includes(featureColumn)) {
-      setFeatureColumn(features[0]);
+    if (features.length === 0) {
+      setFeatureColumn(current => current === '' ? current : '');
+      return;
     }
+    if (!features.includes(featureColumn)) setFeatureColumn(features[0]);
   }, [features, featureColumn]);
 
   useEffect(() => {

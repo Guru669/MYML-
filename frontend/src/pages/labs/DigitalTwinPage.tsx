@@ -111,21 +111,28 @@ export default function DigitalTwinPage() {
   }, [selectedDataset, targetColumn]);
 
   useEffect(() => {
+    if (features.length && !features.includes(featureColumn)) {
+      setFeatureColumn(features[0]);
+    }
+  }, [features, featureColumn]);
+
+  useEffect(() => {
     if (!hasActiveScenario) return;
     const timer = window.setInterval(() => void loadWorkspace(false, false), 2000);
     return () => window.clearInterval(timer);
   }, [hasActiveScenario, loadWorkspace]);
 
   const runScenario = async () => {
-    if (!name.trim() || !selectedModelId || !selectedDatasetId || !targetColumn ||
+    const scenarioName = name.trim() || `${kind === 'feature_shuffle' ? (featureColumn || 'Feature') : 'Gaussian Noise'} Shift Simulation`;
+    if (!selectedModelId || !selectedDatasetId || !targetColumn ||
         (kind === 'feature_shuffle' && !featureColumn)) {
-      toast.error('Name the scenario and choose an owned model, dataset, target, and required feature');
+      toast.error('Choose an owned model, dataset, target, and required feature');
       return;
     }
     setRunning(true);
     try {
       await api.post('/digital-twin/scenarios', {
-        name: name.trim(),
+        name: scenarioName,
         modelId: selectedModelId,
         datasetId: selectedDatasetId,
         targetColumn,

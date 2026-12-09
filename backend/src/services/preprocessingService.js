@@ -5,7 +5,7 @@ const datasetRepository = require('../repositories/datasetRepository');
 const projectRepository = require('../repositories/projectRepository');
 const activityRepository = require('../repositories/activityRepository');
 const pythonClient = require('../clients/pythonClient');
-const { resolveFilePath } = require('../utils/resolvePath');
+const artifactService = require('./artifactService');
 
 function parseLocalPreprocessingPreview(filePath) {
   try {
@@ -134,8 +134,7 @@ exports.applyPreprocessing = async (userId, projectId, datasetId, config) => {
   const project = await projectRepository.findByIdAndOwner(targetProjectId, userId);
   if (!project) throw new Error('Project not found or access denied');
 
-  const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) throw new Error('Dataset not found');
+  const { dataset, path: absolutePath } = await artifactService.getDatasetArtifact(userId, datasetId);
 
   const history = await preprocessingRepository.create({
     projectId: targetProjectId,
@@ -146,7 +145,6 @@ exports.applyPreprocessing = async (userId, projectId, datasetId, config) => {
   });
 
   try {
-    const absolutePath = resolveFilePath(dataset.filePath);
     const result = await pythonClient.post('/api/v1/preprocessing/apply', {
       filePath: absolutePath,
       config
@@ -182,18 +180,8 @@ exports.applyPreprocessing = async (userId, projectId, datasetId, config) => {
   }
 };
 
-exports.previewPreprocessing = async (userId, filePath) => {
-  if (!filePath) {
-    return {
-      missing_values: {},
-      categorical_info: {},
-      numeric_columns: [],
-      suggestions: [],
-      row_count: 0
-    };
-  }
-
-  const absolutePath = resolveFilePath(filePath);
+exports.previewPreprocessing = async (userId, datasetId) => {
+  const { path: absolutePath } = await artifactService.getDatasetArtifact(userId, datasetId);
   try {
     return await pythonClient.get('/api/v1/preprocessing/preview', { file_path: absolutePath });
   } catch (err) {

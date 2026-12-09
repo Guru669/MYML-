@@ -93,7 +93,7 @@ export default function DatasetsPage() {
   const fetchPreview = async (ds: any) => {
     setPreview(ds);
     try {
-      const res = await api.get(`/datasets/preview?file_path=${ds.filePath}`);
+      const res = await api.get('/datasets/preview', { params: { datasetId: ds._id } });
       setPreviewData(res.data.rows);
     } catch (err) {
       toast.error('Failed to fetch preview');

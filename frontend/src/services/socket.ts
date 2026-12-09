@@ -5,12 +5,14 @@ const SOCKET_URL = import.meta.env.VITE_BACKEND_URL || 'http://127.0.0.1:5001';
 class SocketService {
   private socket: Socket | null = null;
 
-  connect(userId: string) {
+  connect() {
     if (this.socket) return;
+    const token = localStorage.getItem('myml-token');
+    if (!token) return;
 
     this.socket = io(SOCKET_URL, {
       transports: ['websocket'],
-      query: { userId }
+      auth: { token }
     });
 
     this.socket.on('connect', () => {

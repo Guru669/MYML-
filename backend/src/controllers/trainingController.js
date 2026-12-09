@@ -17,8 +17,8 @@ exports.analyze = async (req, res, next) => {
 
 exports.compare = async (req, res, next) => {
   try {
-    const { file_path, algorithms, targetColumn, testSize } = req.body;
-    const result = await trainingService.compareAlgorithms(req.user._id, file_path, algorithms, targetColumn, testSize);
+    const { datasetId, algorithms, targetColumn, testSize } = req.body;
+    const result = await trainingService.compareAlgorithms(req.user._id, datasetId, algorithms, targetColumn, testSize);
     res.status(200).json(result);
   } catch (err) { next(err); }
 };

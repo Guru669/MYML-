@@ -18,12 +18,17 @@ exports.findByIdAndOwner = (id, ownerId) => {
   return TrainingRun.findOne({ _id: id, ownerId });
 };
 
+exports.findByJobAndOwner = (jobId, ownerId) => {
+  if (!mongoose.Types.ObjectId.isValid(jobId) || !mongoose.Types.ObjectId.isValid(ownerId)) return null;
+  return TrainingRun.findOne({ jobId, ownerId });
+};
+
 exports.update = (id, data) => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   return TrainingRun.findByIdAndUpdate(id, data, { new: true });
 };
 
-exports.findByProject = (projectId) => {
-  if (!mongoose.Types.ObjectId.isValid(projectId)) return [];
-  return TrainingRun.find({ projectId }).sort({ createdAt: -1 });
+exports.findByProject = (projectId, ownerId) => {
+  if (!mongoose.Types.ObjectId.isValid(projectId) || !mongoose.Types.ObjectId.isValid(ownerId)) return [];
+  return TrainingRun.find({ projectId, ownerId }).sort({ createdAt: -1 });
 };

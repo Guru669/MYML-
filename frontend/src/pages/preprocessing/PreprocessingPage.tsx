@@ -48,13 +48,13 @@ export default function PreprocessingPage() {
   useEffect(() => {
     if (datasetId && datasets.length > 0) {
       const ds = datasets.find(d => d._id === datasetId);
-      if (!ds || !ds.filePath) return;
+      if (!ds) return;
 
       const fetchPreview = async () => {
         setPreviewLoading(true);
         try {
           const res = await api.get(`/preprocessing/preview`, {
-            params: { file_path: ds.filePath }
+            params: { datasetId: ds._id }
           });
           setPreview(res.data);
         } catch (err) {

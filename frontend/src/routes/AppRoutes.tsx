@@ -25,6 +25,13 @@ const ReportsPage = lazy(() => import('../pages/reports/ReportsPage'));
 const ModelsPage = lazy(() => import('../pages/models/ModelsPage'));
 const MonitoringPage = lazy(() => import('../pages/models/MonitoringPage'));
 const RecommendationPage = lazy(() => import('../pages/models/RecommendationPage'));
+const SyntheticDataPage = lazy(() => import('../pages/labs/SyntheticDataPage'));
+const StressTestingPage = lazy(() => import('../pages/labs/StressTestingPage'));
+const FairnessPage = lazy(() => import('../pages/labs/FairnessPage'));
+const ResearchScientistPage = lazy(() => import('../pages/labs/ResearchScientistPage'));
+const KnowledgeGraphPage = lazy(() => import('../pages/labs/KnowledgeGraphPage'));
+const DigitalTwinPage = lazy(() => import('../pages/labs/DigitalTwinPage'));
+const MarketplacePage = lazy(() => import('../pages/labs/MarketplacePage'));
 const AdminPage = lazy(() => import('../pages/admin/AdminPage'));
 const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'));
 
@@ -77,6 +84,13 @@ export function AppRoutes() {
         <Route path="models" element={<Lazy><ModelsPage /></Lazy>} />
         <Route path="monitoring/:modelId" element={<Lazy><MonitoringPage /></Lazy>} />
         <Route path="recommendations" element={<Lazy><RecommendationPage /></Lazy>} />
+        <Route path="synthetic-data" element={<Lazy><SyntheticDataPage /></Lazy>} />
+        <Route path="stress-testing" element={<Lazy><StressTestingPage /></Lazy>} />
+        <Route path="fairness" element={<Lazy><FairnessPage /></Lazy>} />
+        <Route path="research" element={<Lazy><ResearchScientistPage /></Lazy>} />
+        <Route path="knowledge-graph" element={<Lazy><KnowledgeGraphPage /></Lazy>} />
+        <Route path="digital-twin" element={<Lazy><DigitalTwinPage /></Lazy>} />
+        <Route path="marketplace" element={<Lazy><MarketplacePage /></Lazy>} />
         <Route path="admin" element={<Lazy><AdminPage /></Lazy>} />
         <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
         <Route path="profile" element={<Lazy><ProfilePage /></Lazy>} />

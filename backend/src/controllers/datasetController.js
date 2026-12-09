@@ -24,7 +24,7 @@ exports.getByUser = async (req, res, next) => {
 
 exports.previewDataset = async (req, res, next) => {
   try {
-    const result = await datasetService.previewDataset(req.user._id, req.query.file_path);
+    const result = await datasetService.previewDataset(req.user._id, req.query.datasetId);
     res.status(200).json(result);
   } catch (err) { next(err); }
 };

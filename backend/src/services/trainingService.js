@@ -1,18 +1,17 @@
-const path = require('path');
 const trainingRepository = require('../repositories/trainingRepository');
 const modelRepository = require('../repositories/modelRepository');
 const projectRepository = require('../repositories/projectRepository');
-const datasetRepository = require('../repositories/datasetRepository');
 const pythonClient = require('../clients/pythonClient');
 const { getIO } = require('../config/socket');
-const { resolveFilePath } = require('../utils/resolvePath');
+const backgroundJobService = require('./backgroundJobService');
+const artifactService = require('./artifactService');
 
 exports.getAlgorithms = async () => {
   return await pythonClient.get('/api/v1/training/algorithms');
 };
 
-exports.compareAlgorithms = async (userId, filePath, algorithms, targetColumn, testSize) => {
-  const absolutePath = resolveFilePath(filePath);
+exports.compareAlgorithms = async (userId, datasetId, algorithms, targetColumn, testSize) => {
+  const { path: absolutePath } = await artifactService.getDatasetArtifact(userId, datasetId);
   return await pythonClient.post('/api/v1/training/compare', {
     file_path: absolutePath,
     algorithms,
@@ -22,14 +21,7 @@ exports.compareAlgorithms = async (userId, filePath, algorithms, targetColumn, t
 };
 
 exports.analyzeDataset = async (userId, datasetId, targetColumn) => {
-  const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) {
-    const error = new Error('Dataset not found or access denied');
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const absolutePath = resolveFilePath(dataset.filePath);
+  const { path: absolutePath } = await artifactService.getDatasetArtifact(userId, datasetId);
   return await pythonClient.post('/api/v1/training/analyze', {
     file_path: absolutePath,
     target_column: targetColumn
@@ -47,8 +39,7 @@ exports.startTraining = async (userId, projectId, datasetId, config) => {
     targetProjectId = defaultProject._id;
   }
 
-  const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) throw new Error('Dataset not found or access denied');
+  const { dataset } = await artifactService.getDatasetArtifact(userId, datasetId);
 
   if (!targetProjectId) targetProjectId = dataset.projectId;
 
@@ -64,54 +55,123 @@ exports.startTraining = async (userId, projectId, datasetId, config) => {
     progress: 0
   });
 
-  (async () => {
-    try {
-      const absolutePath = resolveFilePath(dataset.filePath);
-      const result = await pythonClient.post('/api/v1/training/train', {
-        file_path: absolutePath,
-        algorithm: config.algorithm,
-        target_column: config.targetColumn,
-        parameters: config.parameters,
-        test_size: config.testSize,
-        model_name: config.modelName || `Model_${trainingRun._id}`,
-        userId: userId.toString(),
-        trainingRunId: trainingRun._id.toString()
-      });
+  let job;
+  try {
+    job = await backgroundJobService.createJob({
+      ownerId: userId,
+      projectId: targetProjectId,
+      type: 'training',
+      payload: { trainingRunId: trainingRun._id.toString() }
+    });
+  } catch (error) {
+    await trainingRepository.update(trainingRun._id, {
+      status: 'failed',
+      error: 'Could not queue training job'
+    });
+    throw error;
+  }
 
-      const model = await modelRepository.create({
-        projectId: targetProjectId,
-        ownerId: userId,
-        name: config.modelName || `Model_${trainingRun._id}`,
-        algorithm: config.algorithm,
-        type: result.task_type,
-        filePath: result.modelPath,
-        metrics: result.metrics,
-        trainingRunId: trainingRun._id
-      });
+  return trainingRepository.update(trainingRun._id, { jobId: job._id });
+};
 
-      await trainingRepository.update(trainingRun._id, {
-        status: 'completed',
-        modelId: model._id,
-        metrics: result.metrics,
-        progress: 100
-      });
+exports.processTrainingJob = async (payload) => {
+  const trainingRun = await trainingRepository.findById(payload.trainingRunId);
+  if (!trainingRun) throw new Error('Training run not found');
+  const { config, ownerId, projectId } = trainingRun;
+  try {
+    const { path: absolutePath } = await artifactService.getDatasetArtifact(ownerId, trainingRun.datasetId);
+    const project = await projectRepository.findByIdAndOwner(projectId, ownerId);
+    if (!project) throw new Error('Training resources are no longer available');
 
-      const io = getIO();
-      if (io) {
-        io.to(userId.toString()).emit('training_completed', { trainingRunId: trainingRun._id, modelId: model._id });
-      }
-    } catch (err) {
-      const errorMessage = err.response?.data?.error || err.message;
-      console.error('Training background error:', errorMessage);
-      await trainingRepository.update(trainingRun._id, { status: 'failed', error: errorMessage });
-      const io = getIO();
-      if (io) {
-        io.to(userId.toString()).emit('training_failed', { trainingRunId: trainingRun._id, error: errorMessage });
-      }
+    const result = await pythonClient.post('/api/v1/training/train', {
+      file_path: absolutePath,
+      algorithm: config.algorithm,
+      target_column: config.targetColumn,
+      parameters: config.parameters,
+      test_size: config.testSize,
+      model_name: config.modelName || `Model_${trainingRun._id}`,
+      userId: ownerId.toString(),
+      trainingRunId: trainingRun._id.toString()
+    });
+
+    const model = await modelRepository.create({
+      projectId,
+      ownerId,
+      name: config.modelName || `Model_${trainingRun._id}`,
+      algorithm: config.algorithm,
+      type: result.task_type,
+      filePath: result.modelPath,
+      metrics: result.metrics,
+      trainingRunId: trainingRun._id
+    });
+
+    await trainingRepository.update(trainingRun._id, {
+      status: 'completed',
+      modelId: model._id,
+      metrics: result.metrics,
+      progress: 100
+    });
+
+    const io = getIO();
+    if (io) {
+      io.to(ownerId.toString()).emit('training_completed', {
+        trainingRunId: trainingRun._id,
+        modelId: model._id
+      });
     }
-  })();
 
-  return trainingRun;
+    return { trainingRunId: trainingRun._id.toString(), modelId: model._id.toString() };
+  } catch (error) {
+    const errorMessage = error.response?.data?.error || error.message;
+    await trainingRepository.update(trainingRun._id, {
+      status: 'failed',
+      error: errorMessage
+    });
+    const io = getIO();
+    if (io) {
+      io.to(ownerId.toString()).emit('training_failed', {
+        trainingRunId: trainingRun._id,
+        error: errorMessage
+      });
+    }
+    throw error;
+  }
+};
+
+exports.recordTrainingProgress = async ({ userId, trainingRunId, step, status, detail }) => {
+  const run = await trainingRepository.findByIdAndOwner(trainingRunId, userId);
+  if (!run) return null;
+  return backgroundJobService.updateTrainingProgress({
+    userId,
+    trainingRunId,
+    step,
+    status,
+    detail
+  });
+};
+
+exports.markTrainingCancelled = async (ownerId, jobId) => {
+  const run = await trainingRepository.findByJobAndOwner(jobId, ownerId);
+  if (!run) return null;
+  return trainingRepository.update(run._id, { status: 'cancelled' });
+};
+
+exports.markTrainingFailed = async (trainingRunId, errorMessage) => {
+  const run = await trainingRepository.findById(trainingRunId);
+  if (!run || run.status !== 'training') return null;
+
+  const failedRun = await trainingRepository.update(run._id, {
+    status: 'failed',
+    error: errorMessage
+  });
+  const io = getIO();
+  if (io) {
+    io.to(run.ownerId.toString()).emit('training_failed', {
+      trainingRunId: run._id,
+      error: errorMessage
+    });
+  }
+  return failedRun;
 };
 
 exports.getTrainingRun = async (userId, runId) => {
@@ -119,5 +179,5 @@ exports.getTrainingRun = async (userId, runId) => {
 };
 
 exports.listTrainingRuns = async (userId, projectId) => {
-  return trainingRepository.findByProject(projectId);
+  return trainingRepository.findByProject(projectId, userId);
 };

@@ -210,7 +210,7 @@ export default function TrainingPage() {
     try {
       const selectedDataset = datasets.find(d => d._id === dataset);
       const res = await api.post('/training/compare', {
-        file_path: selectedDataset.filePath,
+        datasetId: selectedDataset._id,
         algorithms: selectedAlgorithms,
         targetColumn,
         testSize: 0.2

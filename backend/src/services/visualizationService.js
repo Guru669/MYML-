@@ -1,17 +1,9 @@
 const path = require('path');
 const pythonClient = require('../clients/pythonClient');
-const datasetRepository = require('../repositories/datasetRepository');
-const { resolveFilePath } = require('../utils/resolvePath');
+const artifactService = require('./artifactService');
 
 exports.getVisualizationData = async (userId, datasetId, type, config) => {
-  const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) {
-    const error = new Error('Dataset not found');
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const absolutePath = resolveFilePath(dataset.filePath);
+  const { path: absolutePath } = await artifactService.getDatasetArtifact(userId, datasetId);
   const configStr = config ? JSON.stringify(config) : '{}';
 
   try {

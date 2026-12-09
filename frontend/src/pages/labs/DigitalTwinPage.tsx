@@ -123,7 +123,12 @@ export default function DigitalTwinPage() {
   }, [hasActiveScenario, loadWorkspace]);
 
   const runScenario = async () => {
-    const scenarioName = name.trim() || `${kind === 'feature_shuffle' ? (featureColumn || 'Feature') : 'Gaussian Noise'} Shift Simulation`;
+    const fallbackSuffix = ' Shift Simulation';
+    const fallbackLabel = kind === 'feature_shuffle'
+      ? (featureColumn.trim() || 'Feature')
+      : 'Gaussian Noise';
+    const fallbackName = `${fallbackLabel.slice(0, 100 - fallbackSuffix.length).trimEnd()}${fallbackSuffix}`;
+    const scenarioName = name.trim() || fallbackName;
     if (!selectedModelId || !selectedDatasetId || !targetColumn ||
         (kind === 'feature_shuffle' && !featureColumn)) {
       toast.error('Choose an owned model, dataset, target, and required feature');

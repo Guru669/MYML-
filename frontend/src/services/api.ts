@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { type AxiosRequestConfig } from 'axios';
 import { sleep } from '../utils';
 
 const api = axios.create({
@@ -14,7 +14,24 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
+  async (err) => {
+    const config = err.config as
+      | (AxiosRequestConfig & { __renderRetryCount?: number })
+      | undefined;
+    const status = err.response?.status;
+    const retryableMethod = config?.method
+      ? ['get', 'post', 'put', 'patch'].includes(config.method.toLowerCase())
+      : false;
+
+    if (status === 503 && retryableMethod) {
+      const retryCount = config?.__renderRetryCount || 0;
+      if (retryCount < 3) {
+        config!.__renderRetryCount = retryCount + 1;
+        await sleep(5000 * (retryCount + 1));
+        return api.request(config);
+      }
+    }
+
     if (err.response && err.response.status === 401) {
       localStorage.removeItem('myml-user');
       localStorage.removeItem('myml-token');

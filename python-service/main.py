@@ -17,6 +17,10 @@ sys.path = [p for p in sys.path if "E:\\PythonPackages" not in p and "hermes-age
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(current_dir, ".env"))
+
 from api.routes import (
     dataset_routes, preprocessing_routes, training_routes,
     evaluation_routes, prediction_routes, automl_routes,

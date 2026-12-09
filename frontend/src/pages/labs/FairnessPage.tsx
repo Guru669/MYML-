@@ -53,7 +53,7 @@ function getErrorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'response' in error) {
     const response = (error as { response?: { status?: number; data?: { error?: unknown; detail?: unknown } } }).response;
     if (response?.status === 503) {
-      return 'Service unavailable or ML engine starting up (cold start). Please try again in a few seconds.';
+      return 'The ML service is unavailable or still starting. Wait a few seconds, then try again.';
     }
     if (typeof response?.data?.error === 'string') return response.data.error;
     if (typeof response?.data?.detail === 'string') return response.data.detail;

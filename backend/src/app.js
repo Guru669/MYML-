@@ -21,6 +21,9 @@ const corsOptions = {
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(corsOptions));
 app.use(express.json());
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: 'ok', service: 'backend' });
+});
 const path = require('path');
 const fs = require('fs');
 const uploadsPath = path.resolve(__dirname, '../uploads');

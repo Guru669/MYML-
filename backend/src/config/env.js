@@ -17,7 +17,11 @@ module.exports = {
   JWT_SECRET: process.env.JWT_SECRET,
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
   FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:5173',
-  PYTHON_SERVICE_URL: process.env.PYTHON_SERVICE_URL || 'http://127.0.0.1:8000',
+  PYTHON_SERVICE_URL: process.env.PYTHON_SERVICE_URL || (
+    process.env.NODE_ENV === 'production'
+      ? 'https://myml-python-service.onrender.com'
+      : 'http://127.0.0.1:8000'
+  ),
   PYTHON_SERVICE_TOKEN: process.env.PYTHON_SERVICE_TOKEN,
   get GROQ_API_KEY() {
     dotenv.config({ path: envPath });

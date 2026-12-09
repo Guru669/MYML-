@@ -1,7 +1,12 @@
 const axios = require('axios');
 const { PYTHON_SERVICE_URL, PYTHON_SERVICE_TOKEN } = require('../config/env');
 
-const configuredServiceUrl = (PYTHON_SERVICE_URL || 'http://localhost:8000').trim();
+const configuredServiceUrl = (
+  PYTHON_SERVICE_URL
+  || (process.env.NODE_ENV === 'production'
+    ? 'https://myml-python-service.onrender.com'
+    : 'http://localhost:8000')
+).trim().replace(/\/+$/, '');
 const baseURL = /^[a-z][a-z\d+.-]*:\/\//i.test(configuredServiceUrl)
   ? configuredServiceUrl
   : `http://${configuredServiceUrl}`;
@@ -14,7 +19,7 @@ const client = axios.create({
     : {},
 });
 
-async function requestWithRetry(fn, retries = 3, delayMs = 4000) {
+async function requestWithRetry(fn, retries = 5, delayMs = 5000) {
   try {
     return await fn();
   } catch (error) {

@@ -51,9 +51,21 @@ interface FairnessReport {
 
 function getErrorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'response' in error) {
-    const response = (error as { response?: { data?: { error?: unknown; detail?: unknown } } }).response;
-    if (typeof response?.data?.error === 'string') return response.data.error;
-    if (typeof response?.data?.detail === 'string') return response.data.detail;
+    const response = (error as { response?: { status?: number; data?: { error?: unknown; detail?: unknown } } }).response;
+    const serverMessage = typeof response?.data?.error === 'string'
+      ? response.data.error
+      : typeof response?.data?.detail === 'string'
+        ? response.data.detail
+        : null;
+    const genericTransportMessage = serverMessage
+      ? /^(request failed|network error|service unavailable)$/i.test(serverMessage.trim())
+        || /^request failed with status code 503$/i.test(serverMessage.trim())
+      : false;
+
+    if (serverMessage && !(response?.status === 503 && genericTransportMessage)) return serverMessage;
+    if (response?.status === 503) {
+      return 'The ML service is unavailable or still starting. Wait a few seconds, then try again.';
+    }
   }
   return error instanceof Error ? error.message : 'Fairness evaluation failed';
 }

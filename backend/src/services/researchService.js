@@ -276,9 +276,7 @@ exports.processApprovedExperiment = async (payload) => {
       {
         $set: {
           status: 'failed',
-          error: error.statusCode && error.statusCode < 500
-            ? error.message
-            : 'Experiment execution failed; consult service logs.',
+          error: error.message || 'Experiment execution failed; consult service logs.',
           completedAt: new Date()
         }
       }

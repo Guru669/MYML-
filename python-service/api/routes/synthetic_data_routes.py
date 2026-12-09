@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from core.synthetic_data import analyze_dataset, export_xlsx, generate_dataset
@@ -22,14 +22,27 @@ class ExportRequest(BaseModel):
 
 @router.post("/analyze")
 def analyze(request: DatasetRequest):
-    return analyze_dataset(request.filePath)
+    try:
+        return analyze_dataset(request.filePath)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except FileNotFoundError as fnfe:
+        raise HTTPException(status_code=404, detail=str(fnfe))
 
 
 @router.post("/generate")
 def generate(request: GenerateRequest):
-    return generate_dataset(request.filePath, request.rowCount, request.seed)
+    try:
+        return generate_dataset(request.filePath, request.rowCount, request.seed)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except FileNotFoundError as fnfe:
+        raise HTTPException(status_code=404, detail=str(fnfe))
 
 
 @router.post("/export-xlsx")
 def export(request: ExportRequest):
-    return {"contentBase64": export_xlsx(request.columns, request.rows)}
+    try:
+        return {"contentBase64": export_xlsx(request.columns, request.rows)}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))

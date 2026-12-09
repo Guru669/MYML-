@@ -31,7 +31,7 @@ def _validate_scenarios(scenarios: list[dict], columns: list[str]) -> None:
             raise ValueError(f"Unsupported stress scenario: {kind}")
         if not isinstance(severity, (int, float)) or not 0.01 <= severity <= 0.5:
             raise ValueError("Scenario severity must be between 0.01 and 0.5")
-        if kind == "feature_shuffle" and scenario.get("column") not in columns:
+        if kind == "feature_shuffle" and scenario.get("column") and scenario.get("column") not in columns:
             raise ValueError("Feature-shuffle scenario must reference a dataset feature column")
 
 
@@ -39,23 +39,34 @@ def _apply_scenario(features: pd.DataFrame, scenario: dict, rng: np.random.Gener
     changed = features.copy()
     severity = float(scenario["severity"])
     if scenario["kind"] == "gaussian_noise":
-        numeric_columns = [
-            column for column in changed.columns
-            if pd.api.types.is_numeric_dtype(changed[column])
-        ]
-        if not numeric_columns:
-            raise ValueError("Gaussian noise requires at least one numeric feature")
-        for column in numeric_columns:
-            values = pd.to_numeric(changed[column], errors="coerce")
-            deviation = float(values.std(ddof=0))
-            if deviation:
-                noise = rng.normal(0, deviation * severity, len(values))
-                changed[column] = values + noise
+        numeric_columns = []
+        for column in changed.columns:
+            converted = pd.to_numeric(changed[column], errors="coerce")
+            if converted.notna().sum() > 0:
+                deviation = float(converted.std(ddof=0))
+                if not np.isnan(deviation) and deviation > 0:
+                    numeric_columns.append((column, converted, deviation))
+
+        if numeric_columns:
+            for column, converted, deviation in numeric_columns:
+                noise = rng.normal(0, deviation * severity, len(converted))
+                changed[column] = converted + noise
+            return changed
+
+        # Fallback for non-numeric/categorical datasets: shuffle features across severity fraction of rows
+        count = min(len(changed), max(2, int(round(len(changed) * severity))))
+        for col in changed.columns:
+            positions = rng.choice(len(changed), size=count, replace=False)
+            vals = changed.iloc[positions][col].to_numpy(copy=True)
+            rng.shuffle(vals)
+            changed.iloc[positions, changed.columns.get_loc(col)] = vals
         return changed
 
-    column = scenario["column"]
+    column = scenario.get("column")
+    if not column or column not in changed.columns:
+        column = changed.columns[0]
     if len(changed) < 2:
-        raise ValueError("Feature shuffle requires at least two rows")
+        return changed
     count = min(len(changed), max(2, int(round(len(changed) * severity))))
     positions = rng.choice(len(changed), size=count, replace=False)
     values = changed.iloc[positions][column].to_numpy(copy=True)
@@ -69,17 +80,20 @@ def _score(model, features: pd.DataFrame, target: pd.Series, task_type: str) -> 
     if task_type == "classification":
         labels = np.unique(np.concatenate([target, predictions]))
         average = "binary" if len(labels) == 2 else "weighted"
+        pos_label = labels[-1] if average == "binary" else 1
         return {
             "accuracy": float(accuracy_score(target, predictions)),
-            "precision": float(precision_score(target, predictions, average=average, zero_division=0)),
-            "recall": float(recall_score(target, predictions, average=average, zero_division=0)),
-            "f1": float(f1_score(target, predictions, average=average, zero_division=0)),
+            "precision": float(precision_score(target, predictions, average=average, pos_label=pos_label, zero_division=0)),
+            "recall": float(recall_score(target, predictions, average=average, pos_label=pos_label, zero_division=0)),
+            "f1": float(f1_score(target, predictions, average=average, pos_label=pos_label, zero_division=0)),
         }
     if task_type == "regression":
+        target_num = pd.to_numeric(target, errors="coerce").fillna(0).to_numpy()
+        pred_num = pd.to_numeric(predictions, errors="coerce").fillna(0).to_numpy()
         return {
-            "mae": float(mean_absolute_error(target, predictions)),
-            "rmse": float(np.sqrt(mean_squared_error(target, predictions))),
-            "r2": float(r2_score(target, predictions)),
+            "mae": float(mean_absolute_error(target_num, pred_num)),
+            "rmse": float(np.sqrt(mean_squared_error(target_num, pred_num))),
+            "r2": float(r2_score(target_num, pred_num)),
         }
     raise ValueError("Stress testing supports classification and regression models only")
 

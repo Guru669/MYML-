@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from core.fairness import run_fairness_evaluation
@@ -18,12 +18,19 @@ class FairnessRequest(BaseModel):
 
 @router.post("/evaluate")
 def evaluate_fairness(request: FairnessRequest):
-    return run_fairness_evaluation(
-        request.modelPath,
-        request.datasetPath,
-        request.targetColumn,
-        request.groupColumn,
-        request.minGroupSize,
-        request.positiveLabel,
-        request.threshold,
-    )
+    try:
+        return run_fairness_evaluation(
+            request.modelPath,
+            request.datasetPath,
+            request.targetColumn,
+            request.groupColumn,
+            request.minGroupSize,
+            request.positiveLabel,
+            request.threshold,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except FileNotFoundError as fnfe:
+        raise HTTPException(status_code=404, detail=str(fnfe))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

@@ -1,5 +1,5 @@
 const axios = require('axios');
-const { PYTHON_SERVICE_URL } = require('../config/env');
+const { PYTHON_SERVICE_URL, PYTHON_SERVICE_TOKEN } = require('../config/env');
 
 const configuredServiceUrl = (PYTHON_SERVICE_URL || 'http://localhost:8000').trim();
 const baseURL = /^[a-z][a-z\d+.-]*:\/\//i.test(configuredServiceUrl)
@@ -9,6 +9,9 @@ const baseURL = /^[a-z][a-z\d+.-]*:\/\//i.test(configuredServiceUrl)
 const client = axios.create({
   baseURL,
   timeout: 300000, // Increased to 5 minutes for heavy ML tasks
+  headers: PYTHON_SERVICE_TOKEN
+    ? { 'X-ML-Service-Token': PYTHON_SERVICE_TOKEN }
+    : {},
 });
 
 async function requestWithRetry(fn, retries = 2, delayMs = 3000) {

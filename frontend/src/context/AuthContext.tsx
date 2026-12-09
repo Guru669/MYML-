@@ -105,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (user?.id) {
-      socketService.connect(user.id);
+      socketService.connect();
     } else {
       socketService.disconnect();
     }

@@ -10,8 +10,8 @@ exports.single = async (req, res, next) => {
 
 exports.batch = async (req, res, next) => {
   try {
-    const { projectId, modelId, filePath } = req.body;
-    const result = await predictionService.predictBatch(req.user._id, projectId, modelId, filePath);
+    const { projectId, modelId, datasetId } = req.body;
+    const result = await predictionService.predictBatch(req.user._id, projectId, modelId, datasetId);
     res.status(200).json(result);
   } catch (err) { next(err); }
 };

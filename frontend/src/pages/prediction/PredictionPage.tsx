@@ -176,12 +176,11 @@ export default function PredictionPage() {
       upload.append('file', batchFile);
       upload.append('projectId', 'all');
       const { data: dataset } = await api.post('/datasets/upload', upload);
-      if (!dataset.filePath) throw new Error('Uploaded dataset has no file path');
 
       const { data } = await api.post('/prediction/batch', {
         projectId: dataset.projectId,
         modelId,
-        filePath: dataset.filePath,
+        datasetId: dataset._id,
       });
       const predictions = data.outputData?.predictions;
       if (!Array.isArray(predictions)) throw new Error('The prediction service returned an invalid result');

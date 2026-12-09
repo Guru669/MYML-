@@ -1,14 +1,14 @@
 const path = require('path');
 const modelRepository = require('../repositories/modelRepository');
 const pythonClient = require('../clients/pythonClient');
-const { resolveFilePath } = require('../utils/resolvePath');
+const artifactService = require('./artifactService');
 
-async function ensureModelMetadata(model) {
+async function ensureModelMetadata(userId, model) {
   if (!model) return model;
   const metrics = model.metrics || {};
   if (!metrics.raw_feature_names || metrics.raw_feature_names.length === 0 || !metrics.feature_columns || metrics.feature_columns.length === 0) {
     try {
-      const absoluteModelPath = resolveFilePath(model.filePath);
+      const { path: absoluteModelPath } = await artifactService.getModelArtifact(userId, model._id);
       const meta = await pythonClient.post('/api/v1/prediction/metadata', { modelPath: absoluteModelPath });
       if (meta && (meta.raw_feature_names?.length || meta.feature_names?.length || meta.feature_columns?.length)) {
         const rawNames = meta.raw_feature_names?.length ? meta.raw_feature_names : (meta.feature_names?.length ? meta.feature_names : meta.feature_columns);
@@ -37,13 +37,13 @@ exports.listModels = async (userId, projectId) => {
   } else {
     models = await modelRepository.findByOwner(userId);
   }
-  return Promise.all(models.map(m => ensureModelMetadata(m)));
+  return Promise.all(models.map(m => ensureModelMetadata(userId, m)));
 };
 
 exports.getModel = async (userId, modelId) => {
   const model = await modelRepository.findByIdAndOwner(modelId, userId);
   if (!model) throw new Error('Model not found or access denied');
-  return ensureModelMetadata(model);
+  return ensureModelMetadata(userId, model);
 };
 
 exports.deleteModel = async (userId, modelId) => {
@@ -56,7 +56,7 @@ exports.deployModel = async (userId, modelId) => {
   const model = await modelRepository.findByIdAndOwner(modelId, userId);
   if (!model) throw new Error('Model not found or access denied');
 
-  const absoluteModelPath = resolveFilePath(model.filePath);
+  const { path: absoluteModelPath } = await artifactService.getModelArtifact(userId, modelId);
   const result = await pythonClient.post('/api/v1/model/deploy', {
     modelId,
     modelPath: absoluteModelPath

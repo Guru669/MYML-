@@ -1,8 +1,6 @@
-const path = require('path');
 const pythonClient = require('../clients/pythonClient');
 const projectRepository = require('../repositories/projectRepository');
-const datasetRepository = require('../repositories/datasetRepository');
-const { resolveFilePath } = require('../utils/resolvePath');
+const artifactService = require('./artifactService');
 
 exports.runAutoML = async (userId, projectId, datasetId, config) => {
   let targetProjectId = projectId;
@@ -17,14 +15,7 @@ exports.runAutoML = async (userId, projectId, datasetId, config) => {
   const project = await projectRepository.findByIdAndOwner(targetProjectId, userId);
   if (!project) throw new Error('Project not found');
 
-  const dataset = await datasetRepository.findByIdAndOwner(datasetId, userId);
-  if (!dataset) {
-    const error = new Error('Dataset not found');
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const absolutePath = resolveFilePath(dataset.filePath);
+  const { path: absolutePath } = await artifactService.getDatasetArtifact(userId, datasetId);
   
   try {
     const result = await pythonClient.post('/api/v1/automl/run', {

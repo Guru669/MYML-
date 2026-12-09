@@ -1,5 +1,6 @@
 import sys
 import os
+import hmac
 
 # Absolute path to local_packages
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -20,10 +21,28 @@ from api.routes import (
     dataset_routes, preprocessing_routes, training_routes,
     evaluation_routes, prediction_routes, automl_routes,
     visualization_routes, report_routes, assistant_routes,
-    deployment_routes, lab_routes
+    deployment_routes, lab_routes, synthetic_data_routes, stress_testing_routes,
+    fairness_routes, marketplace_routes
 )
 
 app = FastAPI(title="MyML Studio ML Service")
+
+@app.middleware("http")
+async def require_service_auth(request: Request, call_next):
+    path = request.url.path
+    is_internal_api = path.startswith("/api/v1/")
+    is_public_prediction = path.startswith("/api/v1/model/public/predict/")
+    if is_internal_api and not is_public_prediction:
+        service_token = os.getenv("PYTHON_SERVICE_TOKEN")
+        if not service_token:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Service authentication is not configured"},
+            )
+        provided_token = request.headers.get("X-ML-Service-Token", "")
+        if not hmac.compare_digest(provided_token, service_token):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized service request"})
+    return await call_next(request)
 
 @app.exception_handler(ValueError)
 async def value_error_exception_handler(request: Request, exc: ValueError):
@@ -39,11 +58,20 @@ async def global_exception_handler(request: Request, exc: Exception):
         content={"error": str(exc), "type": type(exc).__name__},
     )
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "FRONTEND_URL",
+        "http://localhost:5173,http://localhost:3000",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 app.include_router(dataset_routes.router, prefix="/api/v1/dataset", tags=["dataset"])
@@ -57,6 +85,10 @@ app.include_router(report_routes.router, prefix="/api/v1/report", tags=["report"
 app.include_router(assistant_routes.router, prefix="/api/v1/assistant", tags=["assistant"])
 app.include_router(deployment_routes.router, prefix="/api/v1/model", tags=["deployment"])
 app.include_router(lab_routes.router, prefix="/api/v1/lab", tags=["lab"])
+app.include_router(synthetic_data_routes.router, prefix="/api/v1/synthetic-data", tags=["synthetic-data"])
+app.include_router(stress_testing_routes.router, prefix="/api/v1/stress-testing", tags=["stress-testing"])
+app.include_router(fairness_routes.router, prefix="/api/v1/fairness", tags=["fairness"])
+app.include_router(marketplace_routes.router, prefix="/api/v1/marketplace", tags=["marketplace"])
 
 @app.get("/health")
 def health():

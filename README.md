@@ -10,6 +10,9 @@ MyML Studio is a comprehensive platform designed to simplify the end-to-end mach
 -   **AutoML**: Automatically search and rank the best models for your data.
 -   **Interactive Preprocessing**: Apply transformations like encoding, scaling, and outlier handling with a few clicks.
 -   **Model Registry**: Manage and deploy your trained models.
+-   **AI/ML Labs**: Synthetic data, stress testing, fairness analysis, evidence-linked research, lineage graph exploration, and reproducible model simulations.
+-   **Model Marketplace**: Private-by-default model metadata listings with owner-controlled publication and SHA-256 integrity verification; executable model artifacts are not imported or distributed.
+-   **Durable Workflows**: MongoDB-backed job processing for training, approved research experiments, and digital-twin simulations.
 
 ## 🛠️ Tech Stack
 
@@ -43,16 +46,25 @@ Create a `.env` file in the `backend` folder:
 PORT=5001
 MONGO_URI=mongodb://127.0.0.1:27017/myml-studio
 JWT_SECRET=your_jwt_secret
+JWT_REFRESH_SECRET=your_jwt_refresh_secret
 GROQ_API_KEY=your_groq_api_key
 PYTHON_SERVICE_URL=http://127.0.0.1:8000
+PYTHON_SERVICE_TOKEN=replace-with-the-same-high-entropy-value-in-both-services
 FRONTEND_URL=http://localhost:5173
 ```
+Set the same `PYTHON_SERVICE_TOKEN` in the Python service environment. The Python service uses `NODE_SERVICE_URL=http://127.0.0.1:5001` to send authenticated training progress updates to Express.
 
 ### 3. ML Service Setup (Python)
 ```bash
 cd ../python-service
 pip install -r requirements.txt
 ```
+Before starting FastAPI, set `PYTHON_SERVICE_TOKEN` in its process environment to the same high-entropy value configured in `backend/.env`. On PowerShell, for example:
+```powershell
+$env:PYTHON_SERVICE_TOKEN = "replace-with-the-same-high-entropy-value-from-backend-env"
+$env:NODE_SERVICE_URL = "http://127.0.0.1:5001"
+```
+In Render, set `NODE_SERVICE_URL` to the actual backend service URL in the Python service's environment; it is intentionally manual to avoid a circular Render service reference.
 
 ### 4. Frontend Setup (Vite)
 ```bash
@@ -71,6 +83,7 @@ npm install
 3.  **Start ML Service**:
     ```bash
     cd python-service
+    # Set PYTHON_SERVICE_TOKEN to the same value configured in backend/.env.
     python main.py
     ```
 4.  **Start Frontend**:

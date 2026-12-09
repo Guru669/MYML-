@@ -10,8 +10,8 @@ exports.apply = async (req, res, next) => {
 
 exports.preview = async (req, res, next) => {
   try {
-    const { file_path } = req.query;
-    const result = await preprocessingService.previewPreprocessing(req.user._id, file_path);
+    const { datasetId } = req.query;
+    const result = await preprocessingService.previewPreprocessing(req.user._id, datasetId);
     res.status(200).json(result);
   } catch (err) { next(err); }
 };

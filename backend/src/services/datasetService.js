@@ -5,6 +5,7 @@ const projectRepository = require('../repositories/projectRepository');
 const pythonClient = require('../clients/pythonClient');
 const { storeFile } = require('../utils/fileStorage');
 const { resolveFilePath } = require('../utils/resolvePath');
+const artifactService = require('./artifactService');
 
 function parseLocalFile(filePath) {
   try {
@@ -117,9 +118,8 @@ exports.getByUser = async (userId) => {
   return datasetRepository.findByOwner(userId);
 };
 
-exports.previewDataset = async (userId, filePath) => {
-  if (!filePath) return { columns: [], rows: [] };
-  const absolutePath = resolveFilePath(filePath);
+exports.previewDataset = async (userId, datasetId) => {
+  const { path: absolutePath } = await artifactService.getDatasetArtifact(userId, datasetId);
   try {
     return await pythonClient.get('/api/v1/dataset/preview', { file_path: absolutePath });
   } catch (err) {

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from core.stress_testing import run_stress_test
@@ -25,11 +25,18 @@ class StressTestRequest(BaseModel):
 
 @router.post("/run")
 def stress_test(request: StressTestRequest):
-    return run_stress_test(
-        request.modelPath,
-        request.datasetPath,
-        request.targetColumn,
-        [scenario.model_dump() for scenario in request.scenarios],
-        request.seed,
-        request.repeats,
-    )
+    try:
+        return run_stress_test(
+            request.modelPath,
+            request.datasetPath,
+            request.targetColumn,
+            [scenario.model_dump() for scenario in request.scenarios],
+            request.seed,
+            request.repeats,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except FileNotFoundError as fnfe:
+        raise HTTPException(status_code=404, detail=str(fnfe))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

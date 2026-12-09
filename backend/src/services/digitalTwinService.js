@@ -169,9 +169,7 @@ exports.processScenario = async payload => {
       {
         $set: {
           status: 'failed',
-          error: error.statusCode && error.statusCode < 500
-            ? error.message
-            : 'Simulation failed; consult service logs.',
+          error: error.message || 'Simulation failed; consult service logs.',
           completedAt: new Date()
         }
       }

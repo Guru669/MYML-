@@ -14,7 +14,7 @@ const client = axios.create({
     : {},
 });
 
-async function requestWithRetry(fn, retries = 2, delayMs = 3000) {
+async function requestWithRetry(fn, retries = 3, delayMs = 4000) {
   try {
     return await fn();
   } catch (error) {
@@ -24,7 +24,7 @@ async function requestWithRetry(fn, retries = 2, delayMs = 3000) {
     if (retries > 0 && isNetworkOrColdStart) {
       console.warn(`Python ML service waking up or temporary network error (${error.message}). Retrying in ${delayMs}ms...`);
       await new Promise(res => setTimeout(res, delayMs));
-      return requestWithRetry(fn, retries - 1, delayMs * 2);
+      return requestWithRetry(fn, retries - 1, Math.min(delayMs * 1.5, 15000));
     }
     throw error;
   }

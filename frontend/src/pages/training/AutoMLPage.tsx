@@ -33,8 +33,7 @@ export default function AutoMLPage() {
         setDatasets(res.data);
         if (res.data.length > 0) {
           setDatasetId(res.data[0]._id);
-          const firstDs = res.data[0];
-          if (firstDs.columns?.length > 0) setTargetColumn(firstDs.columns[0]);
+          setTargetColumn('');
         }
       } catch (err) {
         toast.error('Failed to load datasets');
@@ -47,12 +46,13 @@ export default function AutoMLPage() {
 
   const handleDatasetChange = (id: string) => {
     setDatasetId(id);
-    const ds = datasets.find(d => d._id === id);
-    if (ds?.columns?.length > 0) setTargetColumn(ds.columns[0]);
+    setTargetColumn('');
   };
 
   const runAutoML = async () => {
-    if (!datasetId || !targetColumn) return toast.error('Dataset and target required');
+    if (!datasetId || !targetColumn) {
+      return toast.error('Select the column containing class labels, not an ID column');
+    }
 
     setRunning(true);
     setLeaderboard([]);
@@ -94,7 +94,7 @@ export default function AutoMLPage() {
     <div className="space-y-6">
       <PageHeader
         title="AutoML Execution"
-        description="Automatically search, compare, and rank models to find the best performer."
+        description="Choose the column containing class labels (not an ID column), then compare candidate models."
         breadcrumbs={[{ label: 'Dashboard', path: '/app/dashboard' }, { label: 'AutoML' }]}
         actions={
           <div className="flex items-center gap-3">
@@ -106,7 +106,10 @@ export default function AutoMLPage() {
             />
              {datasets.find(d => d._id === datasetId)?.columns && (
                <Select
-                options={datasets.find(d => d._id === datasetId).columns.map((c: string) => ({ value: c, label: c }))}
+                options={[
+                  { value: '', label: 'Select target column' },
+                  ...datasets.find(d => d._id === datasetId).columns.map((c: string) => ({ value: c, label: c }))
+                ]}
                 value={targetColumn}
                 onChange={(e) => setTargetColumn(e.target.value)}
                 className="w-48"

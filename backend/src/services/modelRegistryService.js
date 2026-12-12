@@ -6,6 +6,7 @@ const artifactService = require('./artifactService');
 async function ensureModelMetadata(userId, model) {
   if (!model) return model;
   const metrics = model.metrics || {};
+  if (metrics.metadataAttempted) return model;
   if (!metrics.raw_feature_names || metrics.raw_feature_names.length === 0 || !metrics.feature_columns || metrics.feature_columns.length === 0) {
     try {
       const { path: absoluteModelPath } = await artifactService.getModelArtifact(userId, model._id);
@@ -18,26 +19,31 @@ async function ensureModelMetadata(userId, model) {
           feature_names: rawNames,
           feature_columns: meta.feature_columns || rawNames,
           feature_schema: meta.feature_schema || metrics.feature_schema || {},
-          task_type: meta.task_type || model.type
+          task_type: meta.task_type || model.type,
+          metadataAttempted: true
         };
+        model.metrics = updatedMetrics;
+        await modelRepository.update(model._id, { metrics: updatedMetrics });
+      } else {
+        const updatedMetrics = { ...metrics, metadataAttempted: true };
         model.metrics = updatedMetrics;
         await modelRepository.update(model._id, { metrics: updatedMetrics });
       }
     } catch (e) {
       console.warn(`Could not extract metadata from Python artifact for model ${model._id}:`, e.message);
+      const updatedMetrics = { ...metrics, metadataAttempted: true };
+      model.metrics = updatedMetrics;
+      await modelRepository.update(model._id, { metrics: updatedMetrics }).catch(() => {});
     }
   }
   return model;
 }
 
 exports.listModels = async (userId, projectId) => {
-  let models;
   if (projectId && projectId !== 'all') {
-    models = await modelRepository.findByOwnerAndProject(userId, projectId);
-  } else {
-    models = await modelRepository.findByOwner(userId);
+    return modelRepository.findByOwnerAndProject(userId, projectId);
   }
-  return Promise.all(models.map(m => ensureModelMetadata(userId, m)));
+  return modelRepository.findByOwner(userId);
 };
 
 exports.getModel = async (userId, modelId) => {

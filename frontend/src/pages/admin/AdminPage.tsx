@@ -3,7 +3,7 @@ import { type ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
 import { Users, Database, Boxes, FileText, ScrollText, BarChart3, UserPlus, Ban, Check } from 'lucide-react';
 import { PageHeader, Card, Button, Badge, DataTable, ChartCard, BarChartCard, PieChartCard } from '../../components/ui';
-import { users as seed, adminLogs, reports, type User } from '../../data/analytics';
+import { adminLogs, reports, type User } from '../../data/analytics';
 import { datasets } from '../../data/datasets';
 import { models } from '../../data/models';
 import { predictionsByModel } from '../../data/dashboard';
@@ -24,22 +24,26 @@ const statusVariant: Record<string, any> = { active: 'success', invited: 'warnin
 const logVariant: Record<string, any> = { INFO: 'primary', WARN: 'warning', ERROR: 'danger' };
 
 export default function AdminPage() {
+  const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5001';
   const [tab, setTab] = useState('users');
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
+  const [usersError, setUsersError] = useState<string | null>(null);
 
   const fetchUsers = async () => {
     try {
       setLoadingUsers(true);
+      setUsersError(null);
       const res = await api.get('/users');
-      if (Array.isArray(res.data) && res.data.length > 0) {
-        setUsers(res.data);
+      setUsers(Array.isArray(res.data) ? res.data : []);
+    } catch (err: any) {
+      if (err.response?.status === 403) {
+        setUsersError('You do not have permission to view users. Admin access is required.');
       } else {
-        setUsers(seed);
+        console.warn('Failed to fetch users from backend', err);
+        setUsersError(err.response?.data?.error || 'Failed to load users. Please try again later.');
       }
-    } catch (err) {
-      console.warn('Failed to fetch users from backend, showing fallback seed data', err);
-      setUsers(seed);
+      setUsers([]);
     } finally {
       setLoadingUsers(false);
     }
@@ -51,12 +55,18 @@ export default function AdminPage() {
 
   const toggleStatus = async (u: User) => {
     const next = u.status === 'active' ? 'suspended' : 'active';
+    const previous = u.status;
     setUsers((p) => p.map((x) => (x.id === u.id ? { ...x, status: next } : x)));
     try {
       await api.patch(`/users/${u.id}/status`, { status: next });
       toast.success(`${u.name} ${next === 'active' ? 'activated' : 'suspended'}`);
-    } catch {
-      toast.success(`${u.name} status updated locally`);
+    } catch (err: any) {
+      setUsers((p) => p.map((x) => (x.id === u.id ? { ...x, status: previous } : x)));
+      if (err.response?.status === 403) {
+        toast.error('You do not have permission to modify users. Admin access is required.');
+      } else {
+        toast.error(err.response?.data?.error || 'Failed to update user status');
+      }
     }
   };
 
@@ -66,7 +76,7 @@ export default function AdminPage() {
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
           {row.original.avatar ? (
-            <img src={row.original.avatar} alt={row.original.name} className="h-9 w-9 rounded-lg object-cover" />
+            <img src={row.original.avatar.startsWith('http') ? row.original.avatar : `${apiBase}${row.original.avatar}`} alt={row.original.name} className="h-9 w-9 rounded-lg object-cover" />
           ) : (
             <div className="h-9 w-9 rounded-lg gradient-bg" />
           )}
@@ -147,6 +157,10 @@ export default function AdminPage() {
           {loadingUsers ? (
             <div className="flex items-center justify-center p-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+            </div>
+          ) : usersError ? (
+            <div className="p-8 text-center">
+              <p className="text-sm text-ink-500 dark:text-ink-400">{usersError}</p>
             </div>
           ) : (
             <DataTable data={users} columns={userColumns} />

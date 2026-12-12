@@ -12,14 +12,14 @@ import { useAuth } from '../../context/AuthContext';
 const schema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Enter a valid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z.string().min(10, 'Password must be at least 10 characters'),
   terms: z.boolean().refine((v) => v, 'You must accept the terms'),
 });
 
 type FormData = z.infer<typeof schema>;
 
 const pwdChecks = [
-  { label: '8+ characters', test: (v: string) => v.length >= 8 },
+  { label: '10+ characters', test: (v: string) => v.length >= 10 },
   { label: 'Uppercase letter', test: (v: string) => /[A-Z]/.test(v) },
   { label: 'Number', test: (v: string) => /\d/.test(v) },
 ];

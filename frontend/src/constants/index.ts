@@ -17,7 +17,7 @@ export const CHART_COLORS = [
   '#ef4444', '#ec4899', '#0ea5e9', '#f97316', '#84cc16',
 ];
 
-export const NAV_ITEMS = [
+export const NAV_ITEMS: { label: string; path: string; icon: string; adminOnly?: boolean }[] = [
   { label: 'Dashboard', path: '/app/dashboard', icon: 'LayoutDashboard' },
   { label: 'Datasets', path: '/app/datasets', icon: 'Database' },
   { label: 'Preprocessing', path: '/app/preprocessing', icon: 'Wand2' },
@@ -37,7 +37,7 @@ export const NAV_ITEMS = [
   { label: 'Reports', path: '/app/reports', icon: 'FileText' },
   { label: 'Models', path: '/app/models', icon: 'Boxes' },
   { label: 'Recommendations', path: '/app/recommendations', icon: 'Lightbulb' },
-  { label: 'Admin', path: '/app/admin', icon: 'ShieldCheck' },
+  { label: 'Admin', path: '/app/admin', icon: 'ShieldCheck', adminOnly: true },
   { label: 'Settings', path: '/app/settings', icon: 'Settings' },
 ];
 

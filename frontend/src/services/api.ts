@@ -12,11 +12,46 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+type RetryConfig = AxiosRequestConfig & { __authRetry?: boolean };
+
+let refreshPromise: Promise<string | null> | null = null;
+
+function tryRefreshToken(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const refreshToken = localStorage.getItem('myml-refresh-token');
+      if (!refreshToken) return null;
+      try {
+        // Use a bare axios call so a 401 here can't recurse through this interceptor
+        const res = await axios.post(`${api.defaults.baseURL}/auth/refresh-token`, { refreshToken });
+        const newToken = res.data?.token;
+        if (!newToken) return null;
+        localStorage.setItem('myml-token', newToken);
+        return newToken;
+      } catch {
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
+function forceLogout() {
+  localStorage.removeItem('myml-user');
+  localStorage.removeItem('myml-token');
+  localStorage.removeItem('myml-refresh-token');
+  if (typeof window !== 'undefined' && !window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
+    window.location.href = '/login';
+  }
+}
+
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const config = err.config as
-      | (AxiosRequestConfig & { __renderRetryCount?: number })
+      | (AxiosRequestConfig & { __renderRetryCount?: number; __authRetry?: boolean })
       | undefined;
     const status = err.response?.status;
     const retryableMethod = config?.method
@@ -32,13 +67,21 @@ api.interceptors.response.use(
       }
     }
 
-    if (err.response && err.response.status === 401) {
-      localStorage.removeItem('myml-user');
-      localStorage.removeItem('myml-token');
-      localStorage.removeItem('myml-refresh-token');
-      if (typeof window !== 'undefined' && !window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
-        window.location.href = '/login';
+    if (status === 401 && config && !config.__authRetry) {
+      const isAuthCall = typeof config.url === 'string' && config.url.includes('/auth/');
+      if (!isAuthCall) {
+        const newToken = await tryRefreshToken();
+        if (newToken) {
+          config.__authRetry = true;
+          if (config.headers && typeof (config.headers as any).set === 'function') {
+            (config.headers as any).set('Authorization', `Bearer ${newToken}`);
+          } else {
+            config.headers = { ...(config.headers || {}), Authorization: `Bearer ${newToken}` };
+          }
+          return api.request(config as RetryConfig);
+        }
       }
+      forceLogout();
     }
     return Promise.reject(err);
   },

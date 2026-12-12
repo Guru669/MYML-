@@ -10,6 +10,8 @@ import { PageHeader, Card, Button, Badge, DataTable, Modal } from '../../compone
 import api from '../../services/api';
 import { formatDate, cn } from '../../utils';
 
+const ALLOWED_EXTENSIONS = ['.csv', '.json', '.xlsx', '.xls', '.tsv'];
+const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
 
 export default function DatasetsPage() {
   const [data, setData] = useState<any[]>([]);
@@ -65,6 +67,18 @@ export default function DatasetsPage() {
 
     if (!file) return;
 
+    const ext = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')).toLowerCase() : '';
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      toast.error(`Unsupported file type. Allowed: ${ALLOWED_EXTENSIONS.join(', ').toUpperCase()}`);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error('File is too large. Maximum size is 500 MB.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     setUploading(true);
     setUploadProgress(0);
 
@@ -83,10 +97,12 @@ export default function DatasetsPage() {
       toast.success('Dataset uploaded successfully');
       setUploadOpen(false);
       fetchDatasets();
-    } catch (err) {
-      toast.error('Upload failed');
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message;
+      toast.error(serverMsg || 'Upload failed');
     } finally {
       setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -244,7 +260,7 @@ export default function DatasetsPage() {
       )}
 
       {/* Upload modal */}
-      <Modal open={uploadOpen} onClose={() => !uploading && setUploadOpen(false)} title="Upload dataset" description="Drag & drop or browse. Supported: CSV, Parquet, NPZ, JSON." size="md"
+      <Modal open={uploadOpen} onClose={() => !uploading && setUploadOpen(false)} title="Upload dataset" description="Drag & drop or browse. Supported: CSV, JSON, XLSX, XLS, TSV." size="md"
         footer={uploading ? undefined : <><Button variant="outline" onClick={() => setUploadOpen(false)}>Cancel</Button></>}
       >
         {uploading ? (
@@ -275,7 +291,7 @@ export default function DatasetsPage() {
               dragOver ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10' : 'border-ink-200 dark:border-ink-700 hover:border-primary-500',
             )}
           >
-            <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} accept=".csv,.parquet,.npz,.json" />
+            <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} accept=".csv,.json,.xlsx,.xls,.tsv" />
             <div className="mx-auto h-12 w-12 rounded-2xl bg-primary-100 dark:bg-primary-500/20 flex items-center justify-center text-primary-600 mb-3">
               <Upload className="h-6 w-6" />
             </div>

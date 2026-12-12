@@ -112,10 +112,10 @@ export default function ProfilePage() {
             </div>
             <h3 className="mt-4 font-bold text-lg text-ink-900 dark:text-ink-50">{name}</h3>
             <p className="text-sm text-ink-500 dark:text-ink-400">{email}</p>
-            <Badge variant="primary" className="mt-2">{user?.role || 'Admin'}</Badge>
+            <Badge variant="primary" className="mt-2">{user?.role || 'Viewer'}</Badge>
           </div>
           <div className="mt-6 space-y-3 text-sm">
-            <div className="flex items-center gap-2 text-ink-500"><Shield className="h-4 w-4" /> Role: {user?.role || 'Admin'}</div>
+            <div className="flex items-center gap-2 text-ink-500"><Shield className="h-4 w-4" /> Role: {user?.role || 'Viewer'}</div>
             <div className="flex items-center gap-2 text-ink-500"><Globe className="h-4 w-4" /> Organization: {organization}</div>
             <div className="flex items-center gap-2 text-ink-500"><Bell className="h-4 w-4" /> Email notifications on</div>
           </div>

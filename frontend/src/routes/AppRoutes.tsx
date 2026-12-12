@@ -51,6 +51,12 @@ function PublicOnly({ children }: { children: JSX.Element }) {
   return children;
 }
 
+function RequireAdmin({ children }: { children: JSX.Element }) {
+  const { user } = useAuth();
+  if (user?.role !== 'Admin') return <Navigate to="/app/dashboard" replace />;
+  return children;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -91,7 +97,7 @@ export function AppRoutes() {
         <Route path="knowledge-graph" element={<Lazy><KnowledgeGraphPage /></Lazy>} />
         <Route path="digital-twin" element={<Lazy><DigitalTwinPage /></Lazy>} />
         <Route path="marketplace" element={<Lazy><MarketplacePage /></Lazy>} />
-        <Route path="admin" element={<Lazy><AdminPage /></Lazy>} />
+        <Route path="admin" element={<RequireAdmin><Lazy><AdminPage /></Lazy></RequireAdmin>} />
         <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
         <Route path="profile" element={<Lazy><ProfilePage /></Lazy>} />
       </Route>

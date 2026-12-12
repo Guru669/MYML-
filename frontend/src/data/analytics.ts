@@ -46,12 +46,6 @@ export const reports: ReportItem[] = [
   { name: 'Hyperparameter Tuning Log', type: 'Technical', author: 'Dev Team', created: '2026-04-01' },
 ];
 
-export const users: User[] = [
-  { id: '1', name: 'Admin User', email: 'admin@myml.ai', role: 'Admin', status: 'active', lastActive: new Date().toISOString() },
-  { id: '2', name: 'Alex Chen', email: 'alex@myml.ai', role: 'Engineer', status: 'active', lastActive: new Date().toISOString() },
-  { id: '3', name: 'Sara Connor', email: 'sara@myml.ai', role: 'Viewer', status: 'invited', lastActive: undefined },
-];
-
 export const adminLogs: AdminLog[] = [
   { id: '1', level: 'INFO', message: 'User admin@myml.ai logged in successfully', user: 'admin@myml.ai', time: new Date().toISOString() },
   { id: '2', level: 'INFO', message: 'Model churn_rf_v2 deployed to production', user: 'alex@myml.ai', time: new Date().toISOString() },

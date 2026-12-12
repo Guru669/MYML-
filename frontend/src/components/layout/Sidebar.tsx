@@ -60,6 +60,7 @@ import { Search, Star, Clock, X } from
 
 'lucide-react';
 import { APP_NAME, NAV_ITEMS } from '../../constants';
+import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils';
 
 interface SidebarProps {
@@ -73,6 +74,7 @@ const RECENT_KEY = 'mystudio-recent';
 
 export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
   const location = useLocation();
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
@@ -102,12 +104,13 @@ export function Sidebar({ collapsed, mobileOpen, onClose }: SidebarProps) {
     });
   };
 
+  const navItems = NAV_ITEMS.filter((i) => !i.adminOnly || user?.role === 'Admin');
   const filtered = search
-    ? NAV_ITEMS.filter((i) => i.label.toLowerCase().includes(search.toLowerCase()))
-    : NAV_ITEMS;
+    ? navItems.filter((i) => i.label.toLowerCase().includes(search.toLowerCase()))
+    : navItems;
 
-  const favItems = NAV_ITEMS.filter((i) => favorites.includes(i.path));
-  const recentItems = NAV_ITEMS.filter((i) => recent.includes(i.path));
+  const favItems = navItems.filter((i) => favorites.includes(i.path));
+  const recentItems = navItems.filter((i) => recent.includes(i.path));
 
   const content = (
     <div className="flex h-full flex-col">

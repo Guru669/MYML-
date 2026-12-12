@@ -22,7 +22,6 @@ export default function SettingsPage() {
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [organization, setOrganization] = useState(user?.organization || 'MyML Studio');
-  const [role, setRole] = useState<string>(user?.role || 'Admin');
   const [bio, setBio] = useState(user?.bio || '');
   const [saving, setSaving] = useState(false);
   const [notif, setNotif] = useState({ email: true, push: true, training: true, reports: false, mentions: true });
@@ -33,7 +32,6 @@ export default function SettingsPage() {
       setName(user.name || '');
       setEmail(user.email || '');
       setOrganization(user.organization || 'MyML Studio');
-      setRole(user.role || 'Admin');
       setBio(user.bio || '');
     }
   }, [user]);
@@ -45,7 +43,6 @@ export default function SettingsPage() {
         name,
         email,
         organization,
-        role: role as any,
         bio,
       });
       toast.success('Settings saved successfully');
@@ -96,12 +93,7 @@ export default function SettingsPage() {
                 <Input label="Full name" value={name} onChange={(e) => setName(e.target.value)} />
                 <Input label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 <Input label="Organization" value={organization} onChange={(e) => setOrganization(e.target.value)} />
-                <Select
-                  label="Role"
-                  value={role.toLowerCase()}
-                  onChange={(e) => setRole(e.target.value)}
-                  options={[{ value: 'admin', label: 'Admin' }, { value: 'engineer', label: 'Engineer' }, { value: 'viewer', label: 'Viewer' }]}
-                />
+                <Input label="Role" value={user?.role || 'Viewer'} disabled readOnly />
               </div>
               <div className="mt-4">
                 <label className="block text-sm font-medium text-ink-700 dark:text-ink-300 mb-1.5">Bio</label>

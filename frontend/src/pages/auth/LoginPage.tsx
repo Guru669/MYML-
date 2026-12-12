@@ -32,8 +32,15 @@ export default function LoginPage() {
       toast.success('Welcome back!');
       navigate('/app/dashboard');
     } catch (err: any) {
-      const msg = err.response?.data?.error || 'Login failed. Check your credentials.';
-      toast.error(msg);
+      const status = err.response?.status;
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || '';
+      if (status === 429) {
+        toast.error('Too many login attempts. Please try again later.');
+      } else if (/suspend/i.test(serverMsg)) {
+        toast.error(serverMsg || 'This account has been suspended. Please contact an administrator.');
+      } else {
+        toast.error(serverMsg || 'Login failed. Check your credentials.');
+      }
     }
   };
 
